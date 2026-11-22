@@ -1,11 +1,8 @@
 import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
+import UsersPage from "./pages/UsersPage";
 
 function Dashboard() {
   return <h1>AgriSense Admin – Dashboard</h1>;
-}
-
-function Users() {
-  return <h1>Users (coming in AG-9)</h1>;
 }
 
 export default function App() {
@@ -16,7 +13,7 @@ export default function App() {
       </nav>
       <Routes>
         <Route path="/" element={<Dashboard />} />
-        <Route path="/users" element={<Users />} />
+        <Route path="/users" element={<UsersPage />} />
       </Routes>
     </BrowserRouter>
   );
