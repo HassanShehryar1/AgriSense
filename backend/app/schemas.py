@@ -24,3 +24,9 @@ class UserOut(BaseModel):
     role: UserRole
     farm_id: uuid.UUID | None
     preferred_language: str
+    is_active: bool
+
+
+class UserUpdate(BaseModel):
+    role: UserRole | None = None
+    is_active: bool | None = None

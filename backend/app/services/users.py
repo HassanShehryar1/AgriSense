@@ -1,10 +1,15 @@
 import uuid
+from datetime import datetime, timezone
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from app.models import Farm, User, UserRole
-from app.permissions import check_can_create_user
+from app.models import Farm, User, UserRole, UserSession
+from app.permissions import (
+    check_can_create_user,
+    check_can_list_users,
+    check_can_update_user,
+)
 from app.security import hash_password
 
 
@@ -13,6 +18,10 @@ class UserAlreadyExists(Exception):
 
 
 class InvalidUserData(Exception):
+    pass
+
+
+class UserNotFound(Exception):
     pass
 
 
@@ -61,5 +70,50 @@ def create_user(
         created_by=actor.id,
     )
     session.add(user)
+    session.flush()
+    return user
+
+
+def list_users(session: Session, actor: User) -> list[User]:
+    check_can_list_users(actor.role)
+    query = select(User).where(User.deleted_at.is_(None)).order_by(User.created_at)
+    if actor.role != UserRole.admin:
+        # Owners only see users of their own farm (AU-07 tenant separation)
+        query = query.where(User.farm_id == actor.farm_id)
+    return list(session.scalars(query))
+
+
+def update_user(
+    session: Session,
+    actor: User,
+    user_id: uuid.UUID,
+    *,
+    role: UserRole | None = None,
+    is_active: bool | None = None,
+) -> User:
+    user = session.get(User, user_id)
+    if user is None or user.deleted_at is not None:
+        raise UserNotFound("User not found")
+    if user.id == actor.id:
+        raise InvalidUserData("You cannot change your own role or status")
+
+    check_can_update_user(actor.role, actor.farm_id, user.role, user.farm_id, role)
+
+    if role is not None:
+        # Admins have no farm, others must have one (DB rule), so no switching
+        if (role == UserRole.admin) != (user.role == UserRole.admin):
+            raise InvalidUserData("Cannot switch a user between admin and farm roles")
+        user.role = role
+
+    if is_active is not None:
+        user.is_active = is_active
+        if not is_active:
+            # Log the user out everywhere
+            session.execute(
+                update(UserSession)
+                .where(UserSession.user_id == user.id, UserSession.revoked_at.is_(None))
+                .values(revoked_at=datetime.now(timezone.utc))
+            )
+
     session.flush()
     return user
