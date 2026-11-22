@@ -1,19 +1,26 @@
-import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
+import AdminLayout from "./components/AdminLayout";
 import UsersPage from "./pages/UsersPage";
 
 function Dashboard() {
-  return <h1>AgriSense Admin – Dashboard</h1>;
+  return (
+    <header className="page-header">
+      <div>
+        <h1>Dashboard</h1>
+        <p>Coming in a later sprint.</p>
+      </div>
+    </header>
+  );
 }
 
 export default function App() {
   return (
     <BrowserRouter>
-      <nav>
-        <Link to="/">Dashboard</Link> | <Link to="/users">Users</Link>
-      </nav>
       <Routes>
-        <Route path="/" element={<Dashboard />} />
-        <Route path="/users" element={<UsersPage />} />
+        <Route element={<AdminLayout />}>
+          <Route path="/" element={<Dashboard />} />
+          <Route path="/users" element={<UsersPage />} />
+        </Route>
       </Routes>
     </BrowserRouter>
   );
