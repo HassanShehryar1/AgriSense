@@ -1,28 +1,54 @@
 # AgriSense backend
 
-Database schema for Sprint 1 (AG-5 / S1-5): `farms`, `users`, `user_sessions`.
+FastAPI backend and Alembic database schema for Sprint 1. The current schema covers farms, users, and user sessions. Every future farm-owned table must include a non-null `farm_id` foreign key to `farms.id`.
 
-## First-time setup
+## Local setup
 
 ```bash
-# 1. Start PostgreSQL in Docker (once)
-docker run -d --name agrisense-db -e POSTGRES_PASSWORD=dev123 -e POSTGRES_DB=agrisense -p 5432:5432 postgres:16
-# after a restart: docker start agrisense-db
-
-# 2. Python environment (run inside backend/)
+cd backend
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements.txt pytest
 cp .env.example .env
-
-# 3. Create the tables
 alembic upgrade head
+uvicorn app.main:app --reload
 ```
 
-## Rules
+The API is available at `http://localhost:8000`, OpenAPI documentation is at `/docs`, and health is at `/health`.
 
-- Never edit the database by hand. Change `app/models.py`, then run
-  `alembic revision --autogenerate -m "what changed"`, review the new file, and run `alembic upgrade head`.
-- Only one person makes a migration at a time.
-- Every new table that holds farm data must have `farm_id` (NOT NULL, FK to `farms.id`).
-- Never commit `.env`.
+## Docker setup
+
+From the repository root:
+
+```bash
+docker compose up --build
+```
+
+## Authentication API
+
+`POST /auth/login` accepts:
+
+```json
+{"identity":"owner@example.com","password":"password123"}
+```
+
+`identity` can be the registered email or phone number. The response includes `access_token`, `token_type`, `expires_at`, and the authenticated user context.
+
+Use the token as:
+
+```text
+Authorization: Bearer <access_token>
+```
+
+Protected endpoints include `GET /auth/me`, `POST /auth/logout`, and `POST /users`. The server checks role and farm permissions for every protected request.
+
+## Tests
+
+```bash
+pytest -q
+python -m compileall -q app tests
+```
+
+## Database rules
+
+Never edit the database manually. Change `app/models.py`, create an Alembic migration, review it, and run `alembic upgrade head`. Only one team member should create a migration at a time. Never commit `.env` or credentials.
