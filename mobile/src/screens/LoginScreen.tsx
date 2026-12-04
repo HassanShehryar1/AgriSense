@@ -11,25 +11,25 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import AppButton from '../components/AppButton';
 import AppInput from '../components/AppInput';
 import FarmScene from '../components/FarmScene';
 import { useLanguage } from '../i18n/LanguageContext';
-import type { RootStackParamList } from '../navigation/types';
+import { useSession } from '../session/SessionContext';
 import { colors } from '../theme/colors';
 import { radius, spacing } from '../theme/spacing';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
-
-export default function LoginScreen({ navigation }: Props) {
+export default function LoginScreen() {
   const insets = useSafeAreaInsets();
   const { setLang, t, isUrdu } = useLanguage();
+  const { signIn, expired } = useSession();
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [identifierError, setIdentifierError] = useState('');
   const [passwordError, setPasswordError] = useState('');
+  const [formError, setFormError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const opacity = useRef(new Animated.Value(0)).current;
   const slide = useRef(new Animated.Value(24)).current;
@@ -41,15 +41,23 @@ export default function LoginScreen({ navigation }: Props) {
     ]).start();
   }, [opacity, slide]);
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
     const identifierMissing = identifier.trim() === '';
     const passwordMissing = password === '';
     setIdentifierError(identifierMissing ? t('enterIdentifier') : '');
     setPasswordError(passwordMissing ? t('enterPassword') : '');
+    setFormError('');
     if (identifierMissing || passwordMissing) return;
 
-    // TODO (S1-7 later): replace with the real login API call from S1-6
-    navigation.replace('Home');
+    setSubmitting(true);
+    try {
+      // On success the app switches to Home by itself (see App.tsx)
+      await signIn(identifier, password);
+    } catch (e) {
+      const invalid = e instanceof Error && e.message === 'INVALID_CREDENTIALS';
+      setFormError(invalid ? t('invalidCredentials') : t('networkError'));
+      setSubmitting(false);
+    }
   };
 
   const rtl = isUrdu ? styles.rtl : undefined;
@@ -81,6 +89,12 @@ export default function LoginScreen({ navigation }: Props) {
         <Animated.View
           style={[styles.body, { opacity, transform: [{ translateY: slide }] }]}
         >
+          {expired && (
+            <View style={styles.notice}>
+              <Text style={[styles.noticeText, rtl]}>⏱ {t('sessionExpired')}</Text>
+            </View>
+          )}
+
           <Text style={[styles.hint, rtl]}>{t('loginHint')}</Text>
 
           <AppInput
@@ -110,7 +124,15 @@ export default function LoginScreen({ navigation }: Props) {
             <Text style={styles.forgotText}>{t('forgot')}</Text>
           </Pressable>
 
-          <AppButton title={t('loginButton')} onPress={handleLogin} />
+          {formError !== '' && (
+            <Text style={[styles.formError, rtl]}>⚠ {formError}</Text>
+          )}
+
+          <AppButton
+            title={submitting ? t('loggingIn') : t('loginButton')}
+            onPress={handleLogin}
+            disabled={submitting}
+          />
 
           <View style={styles.card}>
             <Text style={[styles.cardTitle, rtl]}>{t('newHereTitle')}</Text>
@@ -153,6 +175,15 @@ const styles = StyleSheet.create({
   title: { fontSize: 34, fontWeight: '800', color: colors.textPrimary },
   titleUrdu: { fontSize: 20, color: colors.textPrimary, marginTop: 2 },
   body: { padding: spacing.lg },
+  notice: {
+    backgroundColor: '#FFF4E0',
+    borderWidth: 1,
+    borderColor: '#F0D9A8',
+    borderRadius: radius.md,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+  },
+  noticeText: { fontSize: 15, fontWeight: '600', color: '#7A5200' },
   hint: {
     fontSize: 16,
     lineHeight: 23,
@@ -163,6 +194,12 @@ const styles = StyleSheet.create({
   forgot: { alignSelf: 'flex-end', marginBottom: spacing.lg },
   forgotRtl: { alignSelf: 'flex-start' },
   forgotText: { fontSize: 15, fontWeight: '700', color: colors.primary },
+  formError: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: colors.error,
+    marginBottom: spacing.md,
+  },
   card: {
     marginTop: spacing.md,
     backgroundColor: colors.surface,
