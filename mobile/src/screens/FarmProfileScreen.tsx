@@ -1,15 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Animated,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
   StyleSheet,
   Text,
+  View,
 } from 'react-native';
 import AppButton from '../components/AppButton';
 import AppInput from '../components/AppInput';
 import OptionPicker from '../components/OptionPicker';
+import { FarmError, getFarm, saveFarm } from '../services/farmService';
+import { useSession } from '../session/SessionContext';
 import { colors } from '../theme/colors';
 import { radius, spacing } from '../theme/spacing';
 import {
@@ -20,8 +24,35 @@ import {
 } from '../types/farm';
 import type { FarmProfile } from '../types/farm';
 
+function messageFor(e: unknown): string {
+  if (e instanceof FarmError) {
+    switch (e.message) {
+      case 'NETWORK_ERROR':
+        return 'Could not connect. Check your internet and try again.';
+      case 'ACCESS_DENIED':
+        return 'Only the farm owner can change the farm profile.';
+      case 'NOT_FOUND':
+        return 'No farm is linked to your account.';
+      case 'VALIDATION':
+        return 'Please check the values and try again.';
+    }
+  }
+  return 'Something went wrong. Please try again.';
+}
+
 export default function FarmProfileScreen() {
+  const { session, signOut } = useSession();
+  const token = session?.token;
+
+  // Keep the latest signOut without re-running the load effect
+  const signOutRef = useRef(signOut);
+  signOutRef.current = signOut;
+
   const [profile, setProfile] = useState<FarmProfile>(DEFAULT_FARM_PROFILE);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const [nameError, setNameError] = useState('');
   const [placeError, setPlaceError] = useState('');
 
@@ -29,12 +60,37 @@ export default function FarmProfileScreen() {
   const slide = useRef(new Animated.Value(30)).current;
   const banner = useRef(new Animated.Value(0)).current;
 
+  const load = useCallback(async () => {
+    if (!token) return;
+    setLoading(true);
+    setLoadError('');
+    try {
+      setProfile(await getFarm(token));
+    } catch (e) {
+      if (e instanceof FarmError && e.message === 'SESSION_INVALID') {
+        await signOutRef.current();
+        return;
+      }
+      setLoadError(messageFor(e));
+    } finally {
+      setLoading(false);
+    }
+  }, [token]);
+
   useEffect(() => {
+    load();
+  }, [load]);
+
+  // Fade the form in once the data has loaded
+  useEffect(() => {
+    if (loading || loadError) return;
+    opacity.setValue(0);
+    slide.setValue(30);
     Animated.parallel([
       Animated.timing(opacity, { toValue: 1, duration: 500, useNativeDriver: true }),
       Animated.timing(slide, { toValue: 0, duration: 500, useNativeDriver: true }),
     ]).start();
-  }, [opacity, slide]);
+  }, [loading, loadError, opacity, slide]);
 
   const update = <K extends keyof FarmProfile>(key: K, value: FarmProfile[K]) =>
     setProfile((prev) => ({ ...prev, [key]: value }));
@@ -47,7 +103,8 @@ export default function FarmProfileScreen() {
     ]).start();
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
+    if (!token) return;
     const name = profile.name.trim();
     const nameMissing = name === '';
     const nameTooLong = name.length > 120;
@@ -66,12 +123,43 @@ export default function FarmProfileScreen() {
     setPlaceError(
       placeTooLong ? 'District, tehsil and village must be 80 characters or fewer' : ''
     );
+    setSaveError('');
     if (nameMissing || nameTooLong || placeTooLong) return;
 
-    // TODO (S1-15 API part): send this profile to the FastAPI farm endpoint.
-    // TODO (S1-11): only the Owner role should be able to edit this screen.
-    showSavedBanner();
+    setSaving(true);
+    try {
+      const saved = await saveFarm(token, { ...profile, name });
+      setProfile(saved);
+      showSavedBanner();
+    } catch (e) {
+      if (e instanceof FarmError && e.message === 'SESSION_INVALID') {
+        await signOutRef.current();
+        return;
+      }
+      setSaveError(messageFor(e));
+    } finally {
+      setSaving(false);
+    }
   };
+
+  if (loading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.errorText}>⚠ {loadError}</Text>
+        <View style={styles.retry}>
+          <AppButton title="Try again" onPress={load} />
+        </View>
+      </View>
+    );
+  }
 
   return (
     <KeyboardAvoidingView
@@ -135,7 +223,13 @@ export default function FarmProfileScreen() {
             onChange={(v) => update('weightUnit', v)}
           />
 
-          <AppButton title="Save profile" onPress={handleSave} />
+          {saveError !== '' && <Text style={styles.saveError}>⚠ {saveError}</Text>}
+
+          <AppButton
+            title={saving ? 'Saving...' : 'Save profile'}
+            onPress={handleSave}
+            disabled={saving}
+          />
 
           <Animated.View
             style={[
@@ -163,6 +257,20 @@ export default function FarmProfileScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: colors.background },
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.lg,
+    backgroundColor: colors.background,
+  },
+  errorText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: colors.error,
+    textAlign: 'center',
+  },
+  retry: { width: '100%', marginTop: spacing.lg },
   container: { flexGrow: 1, padding: spacing.lg },
   card: {
     backgroundColor: colors.surface,
@@ -191,6 +299,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.textPrimary,
     marginTop: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  saveError: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: colors.error,
     marginBottom: spacing.md,
   },
   banner: {
