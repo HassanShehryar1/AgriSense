@@ -3,10 +3,9 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.auth import get_current_user
 from app.db import get_session
-from app.models import User
-from app.permissions import PermissionDenied
+from app.models import User, UserRole
+from app.permissions import PermissionDenied, require_roles
 from app.schemas import UserCreate, UserOut, UserUpdate
 from app.services.users import (
     InvalidUserData,
@@ -23,7 +22,7 @@ router = APIRouter(prefix="/users", tags=["users"])
 @router.post("", response_model=UserOut, status_code=status.HTTP_201_CREATED)
 def create_user_endpoint(
     body: UserCreate,
-    actor: User = Depends(get_current_user),
+    actor: User = Depends(require_roles(UserRole.admin, UserRole.owner)),
     session: Session = Depends(get_session),
 ):
     try:
@@ -48,7 +47,7 @@ def create_user_endpoint(
 
 @router.get("", response_model=list[UserOut])
 def list_users_endpoint(
-    actor: User = Depends(get_current_user),
+    actor: User = Depends(require_roles(UserRole.admin, UserRole.owner)),
     session: Session = Depends(get_session),
 ):
     try:
@@ -61,7 +60,7 @@ def list_users_endpoint(
 def update_user_endpoint(
     user_id: uuid.UUID,
     body: UserUpdate,
-    actor: User = Depends(get_current_user),
+    actor: User = Depends(require_roles(UserRole.admin, UserRole.owner)),
     session: Session = Depends(get_session),
 ):
     try:

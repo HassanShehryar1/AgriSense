@@ -1,9 +1,15 @@
 import uuid
+from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.models import UserRole
+
+
+class LoginRequest(BaseModel):
+    identity: str = Field(min_length=1, max_length=150, description="Registered email address or phone number")
+    password: str = Field(min_length=8, max_length=128)
 
 
 class UserCreate(BaseModel):
@@ -16,7 +22,9 @@ class UserCreate(BaseModel):
     preferred_language: Literal["ur", "en"] = "ur"
 
 
-class UserOut(BaseModel):
+class CurrentUserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: uuid.UUID
     full_name: str
     phone: str
@@ -24,7 +32,17 @@ class UserOut(BaseModel):
     role: UserRole
     farm_id: uuid.UUID | None
     preferred_language: str
+
+
+class UserOut(CurrentUserOut):
     is_active: bool
+
+
+class TokenOut(BaseModel):
+    access_token: str
+    token_type: Literal["bearer"] = "bearer"
+    expires_at: datetime
+    user: CurrentUserOut
 
 
 class UserUpdate(BaseModel):
