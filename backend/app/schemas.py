@@ -35,7 +35,7 @@ class CurrentUserOut(BaseModel):
 
 
 class UserOut(CurrentUserOut):
-    pass
+    is_active: bool
 
 
 class TokenOut(BaseModel):
@@ -43,3 +43,8 @@ class TokenOut(BaseModel):
     token_type: Literal["bearer"] = "bearer"
     expires_at: datetime
     user: CurrentUserOut
+
+
+class UserUpdate(BaseModel):
+    role: UserRole | None = None
+    is_active: bool | None = None
