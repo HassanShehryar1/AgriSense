@@ -48,3 +48,31 @@ class TokenOut(BaseModel):
 class UserUpdate(BaseModel):
     role: UserRole | None = None
     is_active: bool | None = None
+
+
+AreaUnit = Literal["acre", "kanal", "hectare"]
+MilkUnit = Literal["litre", "kg"]
+WeightUnit = Literal["kg", "maund"]
+
+
+class FarmOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    name: str
+    district: str | None
+    tehsil: str | None
+    village: str | None
+    area_unit: AreaUnit
+    milk_unit: MilkUnit
+    weight_unit: WeightUnit
+
+
+class FarmUpdate(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    district: str | None = Field(default=None, max_length=80)
+    tehsil: str | None = Field(default=None, max_length=80)
+    village: str | None = Field(default=None, max_length=80)
+    area_unit: AreaUnit
+    milk_unit: MilkUnit
+    weight_unit: WeightUnit
