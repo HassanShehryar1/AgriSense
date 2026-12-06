@@ -22,4 +22,26 @@ docker compose up --build
 
 Then open `http://localhost:8000/docs` or check `http://localhost:8000/health`.
 
-The web-admin app remains the shared frontend workspace for the team. Hassan should use the authentication and user-management API contract, while Ali's mobile work should use the same token and role contract when the mobile client is added.
+## Demo data (development only)
+
+```bash
+docker compose exec api python -m scripts.seed_dev
+```
+
+This creates two farms (Green Valley Farm and Sunrise Dairy Farm) and an admin, owner, supervisor and worker. Every demo password is `demo1234`. The script prints all logins. Never run it on a real database; it refuses to run when `APP_ENV=production`.
+
+To show session expiry in a demo, set `SESSION_MINUTES=1` in `backend/.env` and restart the API. Use `60` for normal use.
+
+## Start the web admin
+
+```bash
+cd web-admin
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173` and log in with an admin or owner email (for example `admin@agrisense.pk` / `demo1234`). Supervisors and workers use the mobile app.
+
+## Start the mobile app
+
+See [`mobile/README.md`](mobile/README.md).

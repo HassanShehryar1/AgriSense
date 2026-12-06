@@ -1,8 +1,12 @@
-from fastapi import FastAPI
+from dotenv import load_dotenv
 
-from app.api.auth import router as auth_router
-from app.api.farms import router as farms_router
-from app.api.users import router as users_router
+load_dotenv()  # read backend/.env when running uvicorn directly
+
+from fastapi import FastAPI  # noqa: E402
+
+from app.api.auth import router as auth_router  # noqa: E402
+from app.api.farms import router as farms_router  # noqa: E402
+from app.api.users import router as users_router  # noqa: E402
 
 app = FastAPI(title="AgriSense API", version="0.1.0")
 

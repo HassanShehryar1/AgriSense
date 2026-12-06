@@ -27,6 +27,18 @@ def _own_farm(session: Session, actor: User) -> Farm:
     return farm
 
 
+@router.get("", response_model=list[FarmOut])
+def list_farms(
+    actor: User = Depends(require_roles(UserRole.admin, UserRole.owner)),
+    session: Session = Depends(get_session),
+):
+    """Farms the user may manage: an admin sees all farms, an owner only their own farm."""
+    query = select(Farm).where(Farm.deleted_at.is_(None)).order_by(Farm.name)
+    if actor.role != UserRole.admin:
+        query = query.where(Farm.id == actor.farm_id)
+    return list(session.scalars(query))
+
+
 @router.get("/me", response_model=FarmOut)
 def get_my_farm(
     actor: User = Depends(get_current_user),

@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   createUser,
+  listFarms,
   listUsers,
   updateUser,
+  type Farm,
   type NewUser,
   type Role,
   type User,
 } from "../api";
+import { useAuth } from "../auth/AuthContext";
 import Dialog from "../components/Dialog";
 import plusDark from "../assets/icons/plus-dark.svg";
 import plusWhite from "../assets/icons/plus-white.svg";
@@ -42,21 +45,18 @@ const emptyForm: NewUser = {
   preferred_language: "ur",
 };
 
-// Farm names come with the farm API (AG-15); until then show a short farm ID.
-function farmLabel(user: User): string {
-  if (user.role === "admin") return "All farms";
-  return user.farm_id ? `Farm ${user.farm_id.slice(0, 8)}` : "-";
-}
+type FarmNames = Record<string, string>;
 
-function withLoginHint(message: string): string {
-  if (message === "Login required" || message.startsWith("Session")) {
-    return `${message}. Until login (AG-6) is ready, run "python -m scripts.seed_dev" in backend/ and save the token with localStorage.setItem("token", "...").`;
-  }
-  return message;
+function farmLabel(user: User, farmNames: FarmNames): string {
+  if (user.role === "admin") return "All farms";
+  if (!user.farm_id) return "-";
+  return farmNames[user.farm_id] ?? `Farm ${user.farm_id.slice(0, 8)}`;
 }
 
 export default function UsersPage() {
+  const { user: me } = useAuth();
   const [users, setUsers] = useState<User[]>([]);
+  const [farms, setFarms] = useState<Farm[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
@@ -69,18 +69,26 @@ export default function UsersPage() {
         setUsers(data);
         setError(null);
       })
-      .catch((e: Error) => setError(withLoginHint(e.message)))
+      .catch((e: Error) => setError(e.message))
       .finally(() => setLoading(false));
 
   useEffect(() => {
     loadUsers();
+    listFarms()
+      .then(setFarms)
+      .catch(() => setFarms([]));
   }, []);
+
+  const farmNames = useMemo(
+    () => Object.fromEntries(farms.map((f) => [f.id, f.name])) as FarmNames,
+    [farms],
+  );
 
   const shown = useMemo(
     () => (filter === "all" ? users : users.filter((u) => u.role === filter)),
     [users, filter],
   );
-  const farmCount = new Set(users.map((u) => u.farm_id).filter(Boolean)).size;
+  const farmCount = farms.length;
   const inactiveCount = users.filter((u) => !u.is_active).length;
 
   return (
@@ -95,7 +103,7 @@ export default function UsersPage() {
             type="button"
             className="btn btn-secondary"
             disabled
-            title="Farm management comes with the farm API (AG-15)"
+            title="Adding farms comes in a later sprint (AW-01)"
           >
             <img src={plusDark} alt="" width={18} height={18} />
             Add farm
@@ -108,7 +116,7 @@ export default function UsersPage() {
       </header>
 
       <section className="stat-grid" aria-label="Summary">
-        <StatCard label="Farms" value={farmCount} note="Farms with at least one user" />
+        <StatCard label="Farms" value={farmCount} note={me?.role === "owner" ? "Linked to this owner" : "Farms on the platform"} />
         <StatCard
           label="Users"
           value={users.length}
@@ -178,7 +186,7 @@ export default function UsersPage() {
                     <div className="user-sub">{u.email ?? u.phone}</div>
                   </td>
                   <td>{ROLE_LABEL[u.role]}</td>
-                  <td title={u.farm_id ?? undefined}>{farmLabel(u)}</td>
+                  <td title={u.farm_id ?? undefined}>{farmLabel(u, farmNames)}</td>
                   <td>
                     <span className={`pill ${u.is_active ? "pill-active" : "pill-inactive"}`}>
                       {u.is_active ? "Active" : "Inactive"}
@@ -203,6 +211,8 @@ export default function UsersPage() {
 
       {inviteOpen && (
         <InviteUserDialog
+          farms={farms}
+          isAdminActor={me?.role === "admin"}
           onClose={() => setInviteOpen(false)}
           onSaved={() => {
             setInviteOpen(false);
@@ -213,6 +223,7 @@ export default function UsersPage() {
       {editing && (
         <EditUserDialog
           user={editing}
+          farmName={farmLabel(editing, farmNames)}
           onClose={() => setEditing(null)}
           onSaved={() => {
             setEditing(null);
@@ -239,8 +250,17 @@ interface DialogActions {
   onSaved: () => void;
 }
 
-function InviteUserDialog({ onClose, onSaved }: DialogActions) {
-  const [form, setForm] = useState<NewUser>(emptyForm);
+function InviteUserDialog({
+  farms,
+  isAdminActor,
+  onClose,
+  onSaved,
+}: DialogActions & { farms: Farm[]; isAdminActor: boolean }) {
+  // An owner can only add people to their own farm, so it is picked for them.
+  const [form, setForm] = useState<NewUser>({
+    ...emptyForm,
+    farm_id: farms.length === 1 ? farms[0].id : "",
+  });
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const isAdmin = form.role === "admin";
@@ -308,7 +328,7 @@ function InviteUserDialog({ onClose, onSaved }: DialogActions) {
         <label>
           Role
           <select value={form.role} onChange={(e) => update("role", e.target.value as Role)}>
-            {ROLES.map((r) => (
+            {(isAdminActor ? ROLES : FARM_ROLES).map((r) => (
               <option key={r} value={r}>
                 {ROLE_LABEL[r]}
               </option>
@@ -317,12 +337,22 @@ function InviteUserDialog({ onClose, onSaved }: DialogActions) {
         </label>
         {!isAdmin && (
           <label>
-            Farm ID
-            <input
+            Farm
+            <select
               required
               value={form.farm_id ?? ""}
+              disabled={!isAdminActor && farms.length === 1}
               onChange={(e) => update("farm_id", e.target.value)}
-            />
+            >
+              <option value="" disabled>
+                {farms.length ? "Choose a farm" : "No farms found"}
+              </option>
+              {farms.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.district ? `${f.name} (${f.district})` : f.name}
+                </option>
+              ))}
+            </select>
             <span className="hint">Owners, supervisors and workers must belong to a farm.</span>
           </label>
         )}
@@ -354,7 +384,12 @@ function InviteUserDialog({ onClose, onSaved }: DialogActions) {
   );
 }
 
-function EditUserDialog({ user, onClose, onSaved }: DialogActions & { user: User }) {
+function EditUserDialog({
+  user,
+  farmName,
+  onClose,
+  onSaved,
+}: DialogActions & { user: User; farmName: string }) {
   const [role, setRole] = useState<Role>(user.role);
   const [active, setActive] = useState(user.is_active);
   const [error, setError] = useState<string | null>(null);
@@ -384,7 +419,7 @@ function EditUserDialog({ user, onClose, onSaved }: DialogActions & { user: User
   return (
     <Dialog title={`Edit ${user.full_name}`} onClose={onClose}>
       <p className="dialog-sub">
-        {user.email ?? user.phone} · {farmLabel(user)}
+        {user.email ?? user.phone} · {farmName}
       </p>
       <form className="form" onSubmit={handleSubmit}>
         <label>
