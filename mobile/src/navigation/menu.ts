@@ -1,0 +1,30 @@
+import type { StringKey } from '../i18n/strings';
+import type { UserRole } from '../types/auth';
+
+export type MenuItem = {
+  key: string;
+  titleKey: StringKey;
+  roles: UserRole[];
+  route?: 'FarmProfile'; // only screens that exist have a route
+};
+
+// Who sees what on mobile (AG-11). Confirm this table with the team.
+export const MENU_ITEMS: MenuItem[] = [
+  { key: 'farm', titleKey: 'menuFarmProfile', roles: ['owner'], route: 'FarmProfile' },
+  { key: 'tasks', titleKey: 'menuTasks', roles: ['owner', 'supervisor', 'worker'] },
+  { key: 'milk', titleKey: 'menuMilk', roles: ['owner', 'supervisor', 'worker'] },
+  { key: 'inventory', titleKey: 'menuInventory', roles: ['owner', 'supervisor'] },
+  { key: 'reports', titleKey: 'menuReports', roles: ['owner', 'supervisor'] },
+  { key: 'finance', titleKey: 'menuFinance', roles: ['owner'] },
+];
+
+export const ROLE_LABEL_KEYS: Record<UserRole, StringKey> = {
+  admin: 'roleAdmin',
+  owner: 'roleOwner',
+  supervisor: 'roleSupervisor',
+  worker: 'roleWorker',
+};
+
+export function menuForRole(role: UserRole): MenuItem[] {
+  return MENU_ITEMS.filter((item) => item.roles.includes(role));
+}
