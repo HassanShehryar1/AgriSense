@@ -181,3 +181,8 @@ select {
   gap: 10px;
   margin-top: 6px;
 }
+
+.checking {
+  padding: 40px;
+  color: var(--color-muted);
+}

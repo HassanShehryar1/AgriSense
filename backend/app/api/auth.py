@@ -1,3 +1,4 @@
+import os
 import secrets
 from datetime import datetime, timedelta, timezone
 
@@ -12,7 +13,16 @@ from app.schemas import CurrentUserOut, LoginRequest, TokenOut
 from app.security import verify_password
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
-SESSION_MINUTES = 60
+DEFAULT_SESSION_MINUTES = 60
+
+
+def session_minutes() -> int:
+    """How long a login lasts. Set SESSION_MINUTES in .env (for example 1 for a demo)."""
+    try:
+        minutes = int(os.environ.get("SESSION_MINUTES", DEFAULT_SESSION_MINUTES))
+    except ValueError:
+        return DEFAULT_SESSION_MINUTES
+    return minutes if minutes > 0 else DEFAULT_SESSION_MINUTES
 
 
 def _user_response(user: User) -> CurrentUserOut:
@@ -46,7 +56,7 @@ def login(
 
     token = secrets.token_urlsafe(32)
     now = datetime.now(timezone.utc)
-    expires_at = now + timedelta(minutes=SESSION_MINUTES)
+    expires_at = now + timedelta(minutes=session_minutes())
     session.add(
         UserSession(
             user_id=user.id,

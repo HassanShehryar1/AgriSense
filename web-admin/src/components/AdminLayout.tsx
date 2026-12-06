@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext";
 import "./AdminLayout.css";
 
 interface NavEntry {
@@ -17,7 +18,10 @@ const NAV: NavEntry[] = [
   { label: "Audit Log" },
 ];
 
+const ROLE_NAME: Record<string, string> = { admin: "Admin", owner: "Owner" };
+
 export default function AdminLayout() {
+  const { user, logout } = useAuth();
   return (
     <div className="admin-shell">
       <aside className="sidebar">
@@ -49,6 +53,15 @@ export default function AdminLayout() {
             ))}
           </ul>
         </nav>
+        {user && (
+          <div className="sidebar-user">
+            <div className="sidebar-user-name">{user.full_name}</div>
+            <div className="sidebar-user-role">{ROLE_NAME[user.role] ?? user.role}</div>
+            <button type="button" className="btn btn-secondary sidebar-logout" onClick={logout}>
+              Log out
+            </button>
+          </div>
+        )}
       </aside>
       <main className="admin-main">
         <Outlet />
