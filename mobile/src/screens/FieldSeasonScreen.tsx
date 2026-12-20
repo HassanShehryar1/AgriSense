@@ -8,20 +8,23 @@ import ScreenTitle from '../components/ScreenTitle';
 import { useLanguage } from '../i18n/LanguageContext';
 import type { RootStackParamList } from '../navigation/types';
 import { FieldError, getField } from '../services/fieldService';
+import { ActivityError, getSeasonYield, listActivities } from '../services/activityService';
 import { archiveSeason, listSeasons, SeasonError } from '../services/seasonService';
 import { useSession } from '../session/SessionContext';
 import { colors } from '../theme/colors';
 import { radius, spacing } from '../theme/spacing';
+import type { Activity, SeasonYield } from '../types/activity';
 import type { Field } from '../types/field';
 import type { Season } from '../types/season';
+import { ACTIVITY_TITLE_KEYS, activityDetail, formatPkr } from '../utils/activity';
 import { AREA_UNIT_KEYS, formatArea } from '../utils/area';
 import { cropLabel } from '../utils/crop';
 import { formatDate, todayIso } from '../utils/date';
 
 // AG-19 / PID6 "Crop season detail": the field's active season, or an empty
 // state with "Create season". Owner/supervisor can archive the active season
-// (AG-20 / FM-05, Figma "PID6 · Archive season"). Operations (AG-22),
-// costs and scouting notes come later.
+// (AG-20 / FM-05, Figma "PID6 · Archive season"). The operations timeline,
+// "Add operation" and "Cost so far" come from AG-22. Scouting notes come later.
 type Props = NativeStackScreenProps<RootStackParamList, 'FieldSeason'>;
 
 export default function FieldSeasonScreen({ navigation, route }: Props) {
@@ -36,6 +39,8 @@ export default function FieldSeasonScreen({ navigation, route }: Props) {
 
   const [field, setField] = useState<Field | null>(null);
   const [seasons, setSeasons] = useState<Season[]>([]);
+  const [activities, setActivities] = useState<Activity[]>([]);
+  const [seasonYield, setSeasonYield] = useState<SeasonYield | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
@@ -50,17 +55,22 @@ export default function FieldSeasonScreen({ navigation, route }: Props) {
       setError('');
       try {
         const [f, s] = await Promise.all([getField(token, fieldId), listSeasons(token, fieldId)]);
+        const current = s.find((x) => x.isActive);
+        const [acts, totals] = current
+          ? await Promise.all([listActivities(token, current.id), getSeasonYield(token, current.id)])
+          : [[], null];
         setField(f);
         setSeasons(s);
+        setActivities(acts);
+        setSeasonYield(totals);
       } catch (e) {
         if (e instanceof Error && e.message === 'SESSION_INVALID') {
           await signOutRef.current();
           return;
         }
-        const notFound =
-          (e instanceof FieldError || e instanceof SeasonError) && e.message === 'NOT_FOUND';
-        const offline =
-          (e instanceof FieldError || e instanceof SeasonError) && e.message === 'NETWORK_ERROR';
+        const known = e instanceof FieldError || e instanceof SeasonError || e instanceof ActivityError;
+        const notFound = known && e.message === 'NOT_FOUND';
+        const offline = known && e.message === 'NETWORK_ERROR';
         setError(t(notFound ? 'fieldNotFound' : offline ? 'networkError' : 'somethingWrong'));
       } finally {
         setLoading(false);
@@ -152,8 +162,8 @@ export default function FieldSeasonScreen({ navigation, route }: Props) {
       >
         {active ? (
           <>
-            {/* Figma: Variety · Sown · Area, then a second row. "Cost so far" needs the
-                cost records from later tasks, so this row shows the season dates. */}
+            {/* Figma: Variety · Sown · Area, then "Cost so far" (total of the season's
+                operation costs, from AG-21). Season dates are shown too. */}
             <View style={styles.card}>
               <View style={styles.statsRow}>
                 <Stat label={t('variety')} value={active.variety ?? '—'} />
@@ -168,14 +178,57 @@ export default function FieldSeasonScreen({ navigation, route }: Props) {
                   {formatDate(active.endDate, isUrdu)}
                 </Text>
               </View>
+              <View style={[styles.seasonRow, styles.costRow]}>
+                <Text style={styles.costLabel}>{t('costSoFar')}</Text>
+                <Text style={styles.costValue}>{formatPkr(seasonYield?.totalCostPkr ?? 0)}</Text>
+              </View>
             </View>
 
-            <View style={styles.sectionRow}>
+            <View style={[styles.sectionRow, styles.sectionRowSplit]}>
               <Text style={styles.section}>{t('operations')}</Text>
+              <Text style={styles.doneCount}>
+                {activities.filter((a) => a.date <= today).length} {t('doneCount')}
+              </Text>
             </View>
             <View style={styles.card}>
-              <Text style={styles.emptyText}>{t('noOperations')}</Text>
+              {activities.length === 0 ? (
+                <Text style={styles.emptyText}>{t('noOperations')}</Text>
+              ) : (
+                activities.map((a, i) => {
+                  const planned = a.date > today;
+                  const last = i === activities.length - 1;
+                  return (
+                    <View key={a.id} style={styles.timelineItem}>
+                      <View style={styles.rail}>
+                        <View style={[styles.dot, planned && styles.dotPlanned]} />
+                        {!last && <View style={styles.railLine} />}
+                      </View>
+                      <View style={[styles.timelineText, !last && styles.timelineGap]}>
+                        <Text style={styles.timelineTitle}>{t(ACTIVITY_TITLE_KEYS[a.type])}</Text>
+                        <Text style={styles.timelineSub}>
+                          {planned ? `${t('planned')} · ` : ''}
+                          {activityDetail(a, t, isUrdu)}
+                        </Text>
+                      </View>
+                    </View>
+                  );
+                })
+              )}
             </View>
+            {canEdit && (
+              <View style={styles.addOperation}>
+                <AppButton
+                  title={`＋ ${t('addOperation')}`}
+                  onPress={() =>
+                    navigation.navigate('AddOperation', {
+                      seasonId: active.id,
+                      context: `${field.name} · ${cropLabel(active.crop, t)} · ${seasonLabel(active, t)}`,
+                      seasonVariety: active.variety,
+                    })
+                  }
+                />
+              </View>
+            )}
           </>
         ) : (
           <View style={styles.card}>
@@ -300,6 +353,27 @@ const styles = StyleSheet.create({
   section: { fontSize: 18, fontWeight: '700', color: colors.textPrimary },
   sectionGap: { marginTop: spacing.lg, marginBottom: spacing.sm },
   emptyText: { fontSize: 15, color: colors.textSecondary, marginTop: spacing.xs },
+  costRow: { marginTop: spacing.sm },
+  costLabel: { fontSize: 15, color: colors.textSecondary },
+  costValue: { fontSize: 18, fontWeight: '800', color: colors.textPrimary },
+  sectionRowSplit: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  doneCount: { fontSize: 15, color: colors.textSecondary },
+  timelineItem: { flexDirection: 'row' },
+  rail: { width: 28, alignItems: 'center' },
+  dot: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: colors.primary,
+    marginTop: 3,
+  },
+  dotPlanned: { backgroundColor: colors.selected, borderWidth: 2, borderColor: colors.textSecondary },
+  railLine: { flex: 1, width: 2, backgroundColor: colors.primary, marginVertical: 2 },
+  timelineText: { flex: 1, marginLeft: spacing.sm },
+  timelineGap: { paddingBottom: spacing.md },
+  timelineTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary },
+  timelineSub: { fontSize: 14, color: colors.textSecondary, marginTop: 2 },
+  addOperation: { marginTop: spacing.md },
   otherRow: {
     flexDirection: 'row',
     alignItems: 'center',
