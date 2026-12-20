@@ -1,0 +1,41 @@
+"""AG-16: area unit conversion (no database needed)."""
+from decimal import Decimal
+
+import pytest
+
+from app.units import UnknownAreaUnit, from_acres, to_acres
+
+
+@pytest.mark.parametrize(
+    "value, unit, acres",
+    [
+        ("12", "acre", Decimal("12.0000")),
+        ("8", "kanal", Decimal("1.0000")),
+        ("5", "kanal", Decimal("0.6250")),
+        ("1", "hectare", Decimal("2.4711")),
+    ],
+)
+def test_to_acres(value, unit, acres):
+    assert to_acres(value, unit) == acres
+
+
+@pytest.mark.parametrize(
+    "acres, unit, shown",
+    [
+        ("12", "acre", Decimal("12.00")),
+        ("1", "kanal", Decimal("8.00")),
+        ("2.4711", "hectare", Decimal("1.00")),
+    ],
+)
+def test_from_acres(acres, unit, shown):
+    assert from_acres(acres, unit) == shown
+
+
+@pytest.mark.parametrize("value, unit", [("40", "kanal"), ("3", "hectare"), ("7.5", "acre")])
+def test_round_trip_keeps_the_area(value, unit):
+    assert from_acres(to_acres(value, unit), unit) == Decimal(value).quantize(Decimal("0.01"))
+
+
+def test_unknown_unit_is_rejected():
+    with pytest.raises(UnknownAreaUnit):
+        to_acres("1", "bigha")

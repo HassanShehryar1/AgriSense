@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from decimal import Decimal
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -76,3 +77,22 @@ class FarmUpdate(BaseModel):
     area_unit: AreaUnit
     milk_unit: MilkUnit
     weight_unit: WeightUnit
+
+
+# ---------- Fields (AG-16 / FM-02) ----------
+# `area` is always in the farm's preferred unit (farms.area_unit).
+# The server saves it in acres; see app/units.py.
+
+class FieldIn(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    area: Decimal = Field(gt=0, le=100000, max_digits=12, decimal_places=4)
+
+
+class FieldOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    area: float
+    area_unit: AreaUnit
+    area_acres: float
+    created_at: datetime
+    updated_at: datetime
