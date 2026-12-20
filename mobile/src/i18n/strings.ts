@@ -39,6 +39,7 @@ const en = {
   menuFields: 'Fields',
   fieldsTitle: 'Fields',
   fieldsCount: 'fields',
+  fieldsCountOne: 'field',
   fieldsEmpty: 'No fields yet. Add your first field.',
   noActiveSeason: 'No active season',
   statusEmpty: 'Empty',
@@ -101,6 +102,17 @@ const en = {
   cropPotato: 'Potato',
   cropMustard: 'Mustard',
   cropOther: 'Other crop',
+  archive: 'Archive',
+  archiving: 'Archiving...',
+  cancel: 'Cancel',
+  archiveField: 'Archive field',
+  archiveFieldNotice: 'Archiving hides this field from the Fields list. Its old records stay in reports.',
+  archiveFieldTitle: 'Archive this field?',
+  archiveFieldBody: '{name} will be hidden from your Fields list. Its seasons and records stay in reports.',
+  archiveSeason: 'Archive season',
+  archiveSeasonTitle: 'Archive this season?',
+  archiveSeasonBody: '{name} will be hidden from your lists. Its operations, costs and harvest stay in reports.',
+  alreadyArchived: 'This item is archived and cannot be changed.',
 } as const;
 
 export type StringKey = keyof typeof en;
@@ -144,6 +156,7 @@ const ur: Record<StringKey, string> = {
   menuFields: 'کھیت',
   fieldsTitle: 'کھیت',
   fieldsCount: 'کھیت',
+  fieldsCountOne: 'کھیت',
   fieldsEmpty: 'ابھی کوئی کھیت نہیں۔ اپنا پہلا کھیت شامل کریں۔',
   noActiveSeason: 'کوئی فعال سیزن نہیں',
   statusEmpty: 'خالی',
@@ -206,6 +219,17 @@ const ur: Record<StringKey, string> = {
   cropPotato: 'آلو',
   cropMustard: 'سرسوں',
   cropOther: 'دوسری فصل',
+  archive: 'آرکائیو',
+  archiving: 'آرکائیو ہو رہا ہے...',
+  cancel: 'منسوخ',
+  archiveField: 'کھیت آرکائیو کریں',
+  archiveFieldNotice: 'آرکائیو کرنے سے یہ کھیت فہرست سے چھپ جاتا ہے۔ اس کا پرانا ریکارڈ رپورٹس میں رہتا ہے۔',
+  archiveFieldTitle: 'یہ کھیت آرکائیو کریں؟',
+  archiveFieldBody: '{name} آپ کی کھیتوں کی فہرست سے چھپ جائے گا۔ اس کے سیزن اور ریکارڈ رپورٹس میں رہیں گے۔',
+  archiveSeason: 'سیزن آرکائیو کریں',
+  archiveSeasonTitle: 'یہ سیزن آرکائیو کریں؟',
+  archiveSeasonBody: '{name} آپ کی فہرستوں سے چھپ جائے گا۔ اس کے کام، اخراجات اور کٹائی رپورٹس میں رہیں گے۔',
+  alreadyArchived: 'یہ آرکائیو ہو چکا ہے اور تبدیل نہیں ہو سکتا۔',
 };
 
 export const strings = { en, ur };

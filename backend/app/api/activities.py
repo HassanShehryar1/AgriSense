@@ -24,7 +24,7 @@ from app.services.activities import (
     to_out,
     update_activity,
 )
-from app.services.seasons import SeasonNotFound
+from app.services.seasons import SeasonArchived, SeasonNotFound
 
 router = APIRouter(tags=["crop activities"])
 
@@ -65,6 +65,8 @@ def create_activity_endpoint(
         raise HTTPException(status_code=404, detail=str(e))
     except InvalidActivityData as e:
         raise HTTPException(status_code=422, detail=str(e))
+    except SeasonArchived as e:
+        raise HTTPException(status_code=409, detail=str(e))
     return to_out(activity, farm, field)
 
 
@@ -110,4 +112,6 @@ def update_activity_endpoint(
         raise HTTPException(status_code=404, detail=str(e))
     except InvalidActivityData as e:
         raise HTTPException(status_code=422, detail=str(e))
+    except SeasonArchived as e:
+        raise HTTPException(status_code=409, detail=str(e))
     return to_out(activity, farm, field)

@@ -5,14 +5,14 @@ another farm's seasons (AU-07). Seasons on the same field may not overlap,
 so a field has at most one active season on any day.
 """
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Farm, Season, User
-from app.services.fields import get_field
+from app.services.fields import ensure_not_archived, get_field
 
 FARM_TZ = ZoneInfo("Asia/Karachi")  # AgriSense farms are in Punjab, Pakistan
 
@@ -29,6 +29,10 @@ class SeasonOverlap(Exception):
     pass
 
 
+class SeasonArchived(Exception):
+    """The season is archived (FM-05): it can be viewed but not changed."""
+
+
 def today() -> date:
     return datetime.now(FARM_TZ).date()
 
@@ -43,7 +47,9 @@ def to_out(season: Season, on: date | None = None) -> dict:
         "variety": season.variety,
         "start_date": season.start_date,
         "end_date": season.end_date,
-        "is_active": season.start_date <= on <= season.end_date,
+        "is_active": season.archived_at is None and season.start_date <= on <= season.end_date,
+        "archived": season.archived_at is not None,
+        "archived_at": season.archived_at,
         "created_at": season.created_at,
         "updated_at": season.updated_at,
     }
@@ -69,6 +75,7 @@ def _check_no_overlap(
     query = select(Season).where(
         Season.field_id == field_id,
         Season.deleted_at.is_(None),
+        Season.archived_at.is_(None),  # an archived season no longer blocks its dates
         Season.start_date <= end,
         Season.end_date >= start,
     )
@@ -94,6 +101,7 @@ def active_seasons_by_field(
         select(Season).where(
             Season.farm_id == farm.id,
             Season.deleted_at.is_(None),
+            Season.archived_at.is_(None),
             Season.start_date <= on,
             Season.end_date >= on,
         )
@@ -110,15 +118,15 @@ def active_seasons_by_field(
     }
 
 
-def list_seasons(session: Session, farm: Farm, field_id: uuid.UUID) -> list[Season]:
+def list_seasons(
+    session: Session, farm: Farm, field_id: uuid.UUID, include_archived: bool = False
+) -> list[Season]:
+    """A field's seasons, newest first. Archived ones are left out unless asked for."""
     get_field(session, farm, field_id)  # 404 if the field is not on this farm
-    return list(
-        session.scalars(
-            select(Season)
-            .where(Season.field_id == field_id, Season.deleted_at.is_(None))
-            .order_by(Season.start_date.desc())
-        )
-    )
+    query = select(Season).where(Season.field_id == field_id, Season.deleted_at.is_(None))
+    if not include_archived:
+        query = query.where(Season.archived_at.is_(None))
+    return list(session.scalars(query.order_by(Season.start_date.desc())))
 
 
 def get_season(session: Session, farm: Farm, season_id: uuid.UUID) -> Season:
@@ -147,6 +155,7 @@ def create_season(
     end_date: date,
 ) -> Season:
     field = get_field(session, farm, field_id)
+    ensure_not_archived(field)  # no new seasons on an archived field
     crop, variety = _clean(crop, variety, start_date, end_date)
     _check_no_overlap(session, field.id, start_date, end_date)
     season = Season(
@@ -177,6 +186,7 @@ def update_season(
     end_date: date,
 ) -> Season:
     season = get_season(session, farm, season_id)
+    ensure_season_not_archived(season)
     crop, variety = _clean(crop, variety, start_date, end_date)
     _check_no_overlap(session, season.field_id, start_date, end_date, except_id=season.id)
     season.season_type = season_type
@@ -186,4 +196,34 @@ def update_season(
     season.end_date = end_date
     session.flush()
     session.refresh(season)
+    return season
+
+
+def ensure_season_not_archived(season: Season) -> None:
+    if season.archived_at is not None:
+        raise SeasonArchived("This season is archived. Restore it before changing it.")
+
+
+def archive_season(session: Session, farm: Farm, actor: User, season_id: uuid.UUID) -> Season:
+    """Hide a season from normal lists without deleting it or its records (FM-05)."""
+    season = get_season(session, farm, season_id)
+    if season.archived_at is None:  # archiving twice changes nothing
+        season.archived_at = datetime.now(timezone.utc)
+        season.archived_by = actor.id
+        session.flush()
+        session.refresh(season)
+    return season
+
+
+def restore_season(session: Session, farm: Farm, season_id: uuid.UUID) -> Season:
+    """Bring a season back. Its dates must not overlap a season added since."""
+    season = get_season(session, farm, season_id)
+    if season.archived_at is not None:
+        field = get_field(session, farm, season.field_id)
+        ensure_not_archived(field)
+        _check_no_overlap(session, season.field_id, season.start_date, season.end_date, except_id=season.id)
+        season.archived_at = None
+        season.archived_by = None
+        session.flush()
+        session.refresh(season)
     return season

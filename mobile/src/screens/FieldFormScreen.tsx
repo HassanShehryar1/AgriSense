@@ -11,12 +11,13 @@ import {
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import AppButton from '../components/AppButton';
 import AppInput from '../components/AppInput';
+import ConfirmSheet from '../components/ConfirmSheet';
 import ScreenTitle from '../components/ScreenTitle';
 import { useLanguage } from '../i18n/LanguageContext';
 import type { StringKey } from '../i18n/strings';
 import type { RootStackParamList } from '../navigation/types';
 import { getFarm } from '../services/farmService';
-import { createField, FieldError, getField, updateField } from '../services/fieldService';
+import { archiveField, createField, FieldError, getField, updateField } from '../services/fieldService';
 import { useSession } from '../session/SessionContext';
 import { colors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
@@ -26,7 +27,7 @@ import { AREA_UNIT_KEYS, formatArea } from '../utils/area';
 
 // AG-17 / PID5 states "Add field" and "Edit field" (FM-02).
 // The area unit is not chosen here: it comes from the farm profile (FM-01).
-// Archiving a field is AG-20.
+// Edit mode also has "Archive field" (AG-20 / FM-05), as in Figma PID5 · Edit field.
 type Props = NativeStackScreenProps<RootStackParamList, 'FieldForm'>;
 
 function errorKey(e: unknown): StringKey {
@@ -42,6 +43,8 @@ function errorKey(e: unknown): StringKey {
         return 'onlyOwnerSupervisorEdit';
       case 'VALIDATION':
         return 'checkValues';
+      case 'ARCHIVED':
+        return 'alreadyArchived';
     }
   }
   return 'somethingWrong';
@@ -66,6 +69,10 @@ export default function FieldFormScreen({ navigation, route }: Props) {
   const [saveError, setSaveError] = useState('');
   const [nameError, setNameError] = useState('');
   const [areaError, setAreaError] = useState('');
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [archiving, setArchiving] = useState(false);
+  const [archiveError, setArchiveError] = useState('');
+  const [savedName, setSavedName] = useState('');
 
   const handleError = useCallback(async (e: unknown): Promise<string | null> => {
     if (e instanceof FieldError && e.message === 'SESSION_INVALID') {
@@ -83,6 +90,7 @@ export default function FieldFormScreen({ navigation, route }: Props) {
       if (fieldId) {
         const field = await getField(token, fieldId);
         setName(field.name);
+        setSavedName(field.name);
         setArea(formatArea(field.area));
         setUnit(field.areaUnit);
       } else {
@@ -133,6 +141,22 @@ export default function FieldFormScreen({ navigation, route }: Props) {
       if (msg) setSaveError(msg);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleArchive = async () => {
+    if (!token || !fieldId) return;
+    setArchiving(true);
+    setArchiveError('');
+    try {
+      await archiveField(token, fieldId);
+      setConfirmOpen(false);
+      navigation.popTo('Fields'); // back to the list, which no longer shows the field
+    } catch (e) {
+      const msg = await handleError(e);
+      if (msg) setArchiveError(msg);
+    } finally {
+      setArchiving(false);
     }
   };
 
@@ -187,7 +211,27 @@ export default function FieldFormScreen({ navigation, route }: Props) {
         </View>
         <Text style={styles.hint}>{t('unitFromProfile')}</Text>
 
+        {isEdit && (
+          <View style={styles.notice}>
+            <Text style={styles.noticeText}>{t('archiveFieldNotice')}</Text>
+          </View>
+        )}
+
         <View style={styles.spacer} />
+
+        {isEdit && (
+          <View style={styles.archiveButton}>
+            <AppButton
+              title={t('archiveField')}
+              variant="outline"
+              onPress={() => {
+                setArchiveError('');
+                setConfirmOpen(true);
+              }}
+              disabled={saving}
+            />
+          </View>
+        )}
 
         {saveError !== '' && <Text style={styles.saveError}>⚠ {saveError}</Text>}
         <AppButton
@@ -196,6 +240,17 @@ export default function FieldFormScreen({ navigation, route }: Props) {
           disabled={saving}
         />
       </ScrollView>
+
+      <ConfirmSheet
+        visible={confirmOpen}
+        title={t('archiveFieldTitle')}
+        body={t('archiveFieldBody').replace('{name}', savedName)}
+        confirmLabel={t('archiveField')}
+        busy={archiving}
+        error={archiveError}
+        onConfirm={handleArchive}
+        onClose={() => setConfirmOpen(false)}
+      />
     </KeyboardAvoidingView>
   );
 }
@@ -222,6 +277,14 @@ const styles = StyleSheet.create({
     marginTop: 45, // centred on the input box, below its label
   },
   hint: { fontSize: 14, color: colors.textSecondary, marginTop: -spacing.sm },
+  notice: {
+    backgroundColor: '#FCEFD8', // Field Ledger amber notice, as in Figma
+    borderRadius: 12,
+    padding: spacing.md,
+    marginTop: spacing.lg,
+  },
+  noticeText: { fontSize: 15, fontWeight: '600', color: '#A85A00', lineHeight: 21 },
+  archiveButton: { marginBottom: spacing.md },
   spacer: { flex: 1, minHeight: spacing.xl },
   saveError: {
     fontSize: 15,

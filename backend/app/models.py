@@ -148,6 +148,9 @@ class Field(Timestamps, Base):
     name: Mapped[str] = mapped_column(String(80))
     area_acres: Mapped[Decimal] = mapped_column(Numeric(12, 4))
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    # FM-05 (AG-20): archived instead of deleted; hidden from normal lists
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    archived_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
 
 
 class Season(Timestamps, Base):
@@ -173,6 +176,9 @@ class Season(Timestamps, Base):
     start_date: Mapped[date] = mapped_column(Date)
     end_date: Mapped[date] = mapped_column(Date)
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    # FM-05 (AG-20): archived instead of deleted; hidden from normal lists
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    archived_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
 
 
 class CropActivity(Timestamps, Base):
