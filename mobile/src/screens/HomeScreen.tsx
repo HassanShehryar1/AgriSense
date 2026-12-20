@@ -75,7 +75,7 @@ export default function HomeScreen({ navigation }: Props) {
           title={t(item.titleKey)}
           soonLabel={t('comingSoon')}
           onPress={
-            item.route ? () => navigation.navigate(item.route as 'FarmProfile') : undefined
+            item.route ? () => navigation.navigate(item.route!) : undefined
           }
         />
       ))}

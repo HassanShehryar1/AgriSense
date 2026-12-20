@@ -5,12 +5,13 @@ export type MenuItem = {
   key: string;
   titleKey: StringKey;
   roles: UserRole[];
-  route?: 'FarmProfile'; // only screens that exist have a route
+  route?: 'FarmProfile' | 'Fields'; // only screens that exist have a route
 };
 
 // Who sees what on mobile (AG-11). Confirm this table with the team.
 export const MENU_ITEMS: MenuItem[] = [
   { key: 'farm', titleKey: 'menuFarmProfile', roles: ['owner'], route: 'FarmProfile' },
+  { key: 'fields', titleKey: 'menuFields', roles: ['owner', 'supervisor', 'worker'], route: 'Fields' },
   { key: 'tasks', titleKey: 'menuTasks', roles: ['owner', 'supervisor', 'worker'] },
   { key: 'milk', titleKey: 'menuMilk', roles: ['owner', 'supervisor', 'worker'] },
   { key: 'inventory', titleKey: 'menuInventory', roles: ['owner', 'supervisor'] },
