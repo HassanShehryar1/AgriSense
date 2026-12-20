@@ -2,10 +2,13 @@ import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import RoleGate from './src/components/RoleGate';
 import { LanguageProvider, useLanguage } from './src/i18n/LanguageContext';
 import type { RootStackParamList } from './src/navigation/types';
 import FarmProfileScreen from './src/screens/FarmProfileScreen';
+import FieldFormScreen from './src/screens/FieldFormScreen';
+import FieldsScreen from './src/screens/FieldsScreen';
 import HomeScreen from './src/screens/HomeScreen';
 import LanguageScreen from './src/screens/LanguageScreen';
 import LoginScreen from './src/screens/LoginScreen';
@@ -21,6 +24,32 @@ function GuardedFarmProfile() {
     </RoleGate>
   );
 }
+
+// Workers can see fields; only owner and supervisor can add or edit them (FM-02).
+// The server checks this too (AG-16).
+function GuardedFields(props: NativeStackScreenProps<RootStackParamList, 'Fields'>) {
+  return (
+    <RoleGate roles={['owner', 'supervisor', 'worker']}>
+      <FieldsScreen {...props} />
+    </RoleGate>
+  );
+}
+
+function GuardedFieldForm(props: NativeStackScreenProps<RootStackParamList, 'FieldForm'>) {
+  return (
+    <RoleGate roles={['owner', 'supervisor']}>
+      <FieldFormScreen {...props} />
+    </RoleGate>
+  );
+}
+
+// Figma screens draw their own big title, so the bar only shows the back arrow
+const plainHeader = {
+  title: '',
+  headerShadowVisible: false,
+  headerStyle: { backgroundColor: colors.surface },
+  headerTintColor: colors.textPrimary,
+} as const;
 
 function RootNavigator() {
   const { session, loading } = useSession();
@@ -62,6 +91,8 @@ function RootNavigator() {
               component={GuardedFarmProfile}
               options={{ title: 'Farm Profile' }}
             />
+            <Stack.Screen name="Fields" component={GuardedFields} options={plainHeader} />
+            <Stack.Screen name="FieldForm" component={GuardedFieldForm} options={plainHeader} />
           </>
         ) : (
           <>

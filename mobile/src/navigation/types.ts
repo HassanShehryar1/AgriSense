@@ -3,4 +3,6 @@ export type RootStackParamList = {
   Login: undefined;
   Home: undefined;
   FarmProfile: undefined;
+  Fields: undefined;
+  FieldForm: { fieldId?: string };
 };
