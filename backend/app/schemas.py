@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 
@@ -94,5 +94,33 @@ class FieldOut(BaseModel):
     area: float
     area_unit: AreaUnit
     area_acres: float
+    created_at: datetime
+    updated_at: datetime
+
+
+# ---------- Seasons (AG-18 / FM-04) ----------
+
+SeasonType = Literal["rabi", "kharif"]
+
+
+class SeasonIn(BaseModel):
+    season_type: SeasonType
+    crop: str = Field(min_length=1, max_length=60)
+    variety: str | None = Field(default=None, max_length=60)
+    start_date: date
+    end_date: date
+
+
+class SeasonOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    field_id: uuid.UUID
+    season_type: SeasonType
+    crop: str
+    variety: str | None
+    start_date: date
+    end_date: date
+    is_active: bool
     created_at: datetime
     updated_at: datetime
