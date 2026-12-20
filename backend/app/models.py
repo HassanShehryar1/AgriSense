@@ -6,11 +6,12 @@ farm's data stays separate.
 """
 import enum
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
     Boolean,
+    Date,
     CheckConstraint,
     DateTime,
     Enum,
@@ -146,4 +147,29 @@ class Field(Timestamps, Base):
     farm_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("farms.id"), index=True)
     name: Mapped[str] = mapped_column(String(80))
     area_acres: Mapped[Decimal] = mapped_column(Numeric(12, 4))
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+
+
+class Season(Timestamps, Base):
+    """FM-04 (AG-18): a crop season on a field, e.g. Rabi 2026-27 wheat.
+
+    Crop activities and costs will link to a season (AG-21 onwards).
+    Seasons on the same field may not overlap in dates, so a field has at
+    most one active season on any day.
+    """
+
+    __tablename__ = "seasons"
+    __table_args__ = (
+        CheckConstraint("season_type IN ('rabi','kharif')", name="chk_season_type"),
+        CheckConstraint("end_date >= start_date", name="chk_season_dates"),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    farm_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("farms.id"), index=True)
+    field_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("fields.id"), index=True)
+    season_type: Mapped[str] = mapped_column(String(10))
+    crop: Mapped[str] = mapped_column(String(60))
+    variety: Mapped[str | None] = mapped_column(String(60))
+    start_date: Mapped[date] = mapped_column(Date)
+    end_date: Mapped[date] = mapped_column(Date)
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
