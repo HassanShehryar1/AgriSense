@@ -7,4 +7,5 @@ export type RootStackParamList = {
   FieldForm: { fieldId?: string };
   FieldSeason: { fieldId: string };
   SeasonForm: { fieldId: string; fieldLabel: string };
+  AddOperation: { seasonId: string; context: string; seasonVariety: string | null };
 };

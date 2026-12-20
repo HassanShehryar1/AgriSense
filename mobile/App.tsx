@@ -6,6 +6,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import RoleGate from './src/components/RoleGate';
 import { LanguageProvider, useLanguage } from './src/i18n/LanguageContext';
 import type { RootStackParamList } from './src/navigation/types';
+import AddOperationScreen from './src/screens/AddOperationScreen';
 import FarmProfileScreen from './src/screens/FarmProfileScreen';
 import FieldFormScreen from './src/screens/FieldFormScreen';
 import FieldSeasonScreen from './src/screens/FieldSeasonScreen';
@@ -62,6 +63,15 @@ function GuardedSeasonForm(props: NativeStackScreenProps<RootStackParamList, 'Se
   );
 }
 
+// Only owner and supervisor record operations (CR-01, CR-02). The server checks this too (AG-21).
+function GuardedAddOperation(props: NativeStackScreenProps<RootStackParamList, 'AddOperation'>) {
+  return (
+    <RoleGate roles={['owner', 'supervisor']}>
+      <AddOperationScreen {...props} />
+    </RoleGate>
+  );
+}
+
 // Figma screens draw their own big title, so the bar only shows the back arrow
 const plainHeader = {
   title: '',
@@ -114,6 +124,7 @@ function RootNavigator() {
             <Stack.Screen name="FieldForm" component={GuardedFieldForm} options={plainHeader} />
             <Stack.Screen name="FieldSeason" component={GuardedFieldSeason} options={plainHeader} />
             <Stack.Screen name="SeasonForm" component={GuardedSeasonForm} options={plainHeader} />
+            <Stack.Screen name="AddOperation" component={GuardedAddOperation} options={plainHeader} />
           </>
         ) : (
           <>
