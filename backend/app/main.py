@@ -16,6 +16,6 @@ def health():
     return {"status": "ok", "service": "agrisense-api"}
 
 
-app.include_router(auth_router, prefix="/api/auth")
+app.include_router(auth_router)  # router already has prefix="/auth"
 app.include_router(users_router)
 app.include_router(farms_router)
