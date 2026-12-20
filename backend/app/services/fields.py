@@ -26,7 +26,7 @@ class FieldNameTaken(Exception):
     pass
 
 
-def to_out(field: Field, farm: Farm) -> dict:
+def to_out(field: Field, farm: Farm, active_season: dict | None = None) -> dict:
     """Shape a field for the API, with the area in the farm's unit."""
     return {
         "id": field.id,
@@ -34,6 +34,7 @@ def to_out(field: Field, farm: Farm) -> dict:
         "area": float(from_acres(field.area_acres, farm.area_unit)),
         "area_unit": farm.area_unit,
         "area_acres": float(field.area_acres),
+        "active_season": active_season,
         "created_at": field.created_at,
         "updated_at": field.updated_at,
     }

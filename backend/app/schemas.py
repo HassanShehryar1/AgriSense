@@ -88,12 +88,23 @@ class FieldIn(BaseModel):
     area: Decimal = Field(gt=0, le=100000, max_digits=12, decimal_places=4)
 
 
+class ActiveSeasonOut(BaseModel):
+    """The field's season that includes today (AG-19), if any."""
+
+    id: uuid.UUID
+    season_type: Literal["rabi", "kharif"]
+    crop: str
+    start_date: date
+    end_date: date
+
+
 class FieldOut(BaseModel):
     id: uuid.UUID
     name: str
     area: float
     area_unit: AreaUnit
     area_acres: float
+    active_season: ActiveSeasonOut | None = None
     created_at: datetime
     updated_at: datetime
 
