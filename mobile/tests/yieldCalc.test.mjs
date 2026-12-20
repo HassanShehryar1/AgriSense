@@ -1,8 +1,10 @@
 // AG-23 tests for the yield calculation on the harvest screen (PID8).
-// Run with: npm test   (uses Node's built-in test runner, no extra packages)
+// Run with: npm test   (Node's built-in test runner; TypeScript is compiled by tests/importTs.mjs)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseDecimal, totalHarvest, yieldPerArea } from '../src/utils/yieldCalc.ts';
+import { importTs } from './importTs.mjs';
+
+const { parseDecimal, totalHarvest, yieldPerArea } = await importTs('../src/utils/yieldCalc.ts');
 
 test('yield per acre: 480 kg on 12 acres is 40 kg/acre', () => {
   assert.equal(yieldPerArea(480, 12), 40);
