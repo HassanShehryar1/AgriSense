@@ -173,3 +173,58 @@ class Season(Timestamps, Base):
     start_date: Mapped[date] = mapped_column(Date)
     end_date: Mapped[date] = mapped_column(Date)
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+
+
+class CropActivity(Timestamps, Base):
+    """CR-01, CR-02, CR-06 (AG-21): crop work recorded in a season.
+
+    Types now: land preparation, sowing (planting), irrigation and harvest.
+    Fertiliser, spraying and scouting (CR-03 to CR-05) are added later.
+    Only the columns of the activity's own type are filled:
+    - sowing: seed_variety, seed_rate_kg_per_acre
+    - irrigation: water_source and/or duration_hours
+    - harvest: quantity_kg, moisture_percent, disposition
+    Quantities are saved in base units (kg, per acre); the API converts to
+    the farm's units (app/units.py).
+    """
+
+    __tablename__ = "crop_activities"
+    __table_args__ = (
+        CheckConstraint(
+            "activity_type IN ('land_preparation','sowing','irrigation','harvest')",
+            name="chk_activity_type",
+        ),
+        CheckConstraint("cost_pkr IS NULL OR cost_pkr >= 0", name="chk_activity_cost"),
+        CheckConstraint(
+            "water_source IS NULL OR water_source IN ('canal','tubewell','other')",
+            name="chk_water_source",
+        ),
+        CheckConstraint(
+            "disposition IS NULL OR disposition IN ('sold','stored','both')",
+            name="chk_disposition",
+        ),
+        CheckConstraint(
+            "moisture_percent IS NULL OR (moisture_percent >= 0 AND moisture_percent <= 100)",
+            name="chk_moisture",
+        ),
+        CheckConstraint(
+            "activity_type <> 'harvest' OR (quantity_kg > 0 AND disposition IS NOT NULL)",
+            name="chk_harvest_fields",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    farm_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("farms.id"), index=True)
+    season_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("seasons.id"), index=True)
+    activity_type: Mapped[str] = mapped_column(String(20))
+    activity_date: Mapped[date] = mapped_column(Date)
+    cost_pkr: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    note: Mapped[str | None] = mapped_column(String(500))
+    seed_variety: Mapped[str | None] = mapped_column(String(60))
+    seed_rate_kg_per_acre: Mapped[Decimal | None] = mapped_column(Numeric(10, 4))
+    water_source: Mapped[str | None] = mapped_column(String(10))
+    duration_hours: Mapped[Decimal | None] = mapped_column(Numeric(6, 2))
+    quantity_kg: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    moisture_percent: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+    disposition: Mapped[str | None] = mapped_column(String(10))
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))

@@ -4,6 +4,7 @@ load_dotenv()  # read backend/.env when running uvicorn directly
 
 from fastapi import FastAPI  # noqa: E402
 
+from app.api.activities import router as activities_router  # noqa: E402
 from app.api.auth import router as auth_router  # noqa: E402
 from app.api.farms import router as farms_router  # noqa: E402
 from app.api.fields import router as fields_router  # noqa: E402
@@ -23,3 +24,4 @@ app.include_router(users_router)
 app.include_router(farms_router)
 app.include_router(fields_router)
 app.include_router(seasons_router)
+app.include_router(activities_router)

@@ -135,3 +135,63 @@ class SeasonOut(BaseModel):
     is_active: bool
     created_at: datetime
     updated_at: datetime
+
+
+# ---------- Crop activities (AG-21 / CR-01, CR-02, CR-06) ----------
+# Quantities are in the farm's units: `seed_rate` in kg per farm area unit,
+# harvest `quantity` in the farm's weight unit. The server saves base units.
+
+ActivityType = Literal["land_preparation", "sowing", "irrigation", "harvest"]
+WaterSource = Literal["canal", "tubewell", "other"]
+Disposition = Literal["sold", "stored", "both"]
+
+
+class ActivityIn(BaseModel):
+    activity_type: ActivityType
+    activity_date: date
+    cost_pkr: Decimal | None = Field(default=None, ge=0, le=100_000_000, decimal_places=2)
+    note: str | None = Field(default=None, max_length=500)
+    # sowing
+    seed_variety: str | None = Field(default=None, max_length=60)
+    seed_rate: Decimal | None = Field(default=None, gt=0, le=10000)
+    # irrigation
+    water_source: WaterSource | None = None
+    duration_hours: Decimal | None = Field(default=None, gt=0, le=1000, decimal_places=2)
+    # harvest
+    quantity: Decimal | None = Field(default=None, gt=0, le=10_000_000)
+    moisture_percent: Decimal | None = Field(default=None, ge=0, le=100, decimal_places=2)
+    disposition: Disposition | None = None
+
+
+class ActivityOut(BaseModel):
+    id: uuid.UUID
+    season_id: uuid.UUID
+    activity_type: ActivityType
+    activity_date: date
+    cost_pkr: float | None
+    note: str | None
+    seed_variety: str | None
+    seed_rate: float | None
+    seed_rate_unit: str | None
+    water_source: WaterSource | None
+    duration_hours: float | None
+    quantity: float | None
+    quantity_unit: str | None
+    moisture_percent: float | None
+    disposition: Disposition | None
+    yield_per_area: float | None
+    yield_unit: str | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class SeasonYieldOut(BaseModel):
+    season_id: uuid.UUID
+    harvests: int
+    total_quantity: float
+    quantity_unit: WeightUnit
+    area: float
+    area_unit: AreaUnit
+    yield_per_area: float | None
+    yield_unit: str
+    total_cost_pkr: float
