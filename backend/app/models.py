@@ -15,6 +15,7 @@ from sqlalchemy import (
     DateTime,
     Enum,
     ForeignKey,
+    Index,
     Numeric,
     String,
     Text,
@@ -119,3 +120,30 @@ class UserSession(Base):
     )
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Field(Timestamps, Base):
+    """FM-02 (AG-16): a field of a farm.
+
+    The area is always saved in acres (`area_acres`). The API converts it to
+    and from the farm's preferred unit (farms.area_unit), see app/units.py.
+    """
+
+    __tablename__ = "fields"
+    __table_args__ = (
+        CheckConstraint("area_acres > 0", name="chk_field_area_positive"),
+        # A field name is used once per farm (ignoring case and deleted fields).
+        Index(
+            "uq_fields_farm_name",
+            "farm_id",
+            text("lower(name)"),
+            unique=True,
+            postgresql_where=text("deleted_at IS NULL"),
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    farm_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("farms.id"), index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    area_acres: Mapped[Decimal] = mapped_column(Numeric(12, 4))
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))

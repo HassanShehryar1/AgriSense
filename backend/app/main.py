@@ -6,6 +6,7 @@ from fastapi import FastAPI  # noqa: E402
 
 from app.api.auth import router as auth_router  # noqa: E402
 from app.api.farms import router as farms_router  # noqa: E402
+from app.api.fields import router as fields_router  # noqa: E402
 from app.api.users import router as users_router  # noqa: E402
 
 app = FastAPI(title="AgriSense API", version="0.1.0")
@@ -19,3 +20,4 @@ def health():
 app.include_router(auth_router)  # router already has prefix="/auth"
 app.include_router(users_router)
 app.include_router(farms_router)
+app.include_router(fields_router)
