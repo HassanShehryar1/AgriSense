@@ -26,6 +26,7 @@ from app.services.fields import (
     to_out,
     update_field,
 )
+from app.services.seasons import active_seasons_by_field
 
 router = APIRouter(prefix="/fields", tags=["fields"])
 
@@ -39,7 +40,8 @@ def list_fields_endpoint(
     session: Session = Depends(get_session),
 ):
     farm = _own_farm(session, actor)
-    return [to_out(f, farm) for f in list_fields(session, farm)]
+    active = active_seasons_by_field(session, farm)
+    return [to_out(f, farm, active.get(f.id)) for f in list_fields(session, farm)]
 
 
 @router.get("/{field_id}", response_model=FieldOut)
@@ -50,9 +52,10 @@ def get_field_endpoint(
 ):
     farm = _own_farm(session, actor)
     try:
-        return to_out(get_field(session, farm, field_id), farm)
+        field = get_field(session, farm, field_id)
     except FieldNotFound as e:
         raise HTTPException(status_code=404, detail=str(e))
+    return to_out(field, farm, active_seasons_by_field(session, farm).get(field.id))
 
 
 @router.post("", response_model=FieldOut, status_code=status.HTTP_201_CREATED)

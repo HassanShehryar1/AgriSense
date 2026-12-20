@@ -5,4 +5,6 @@ export type RootStackParamList = {
   FarmProfile: undefined;
   Fields: undefined;
   FieldForm: { fieldId?: string };
+  FieldSeason: { fieldId: string };
+  SeasonForm: { fieldId: string; fieldLabel: string };
 };

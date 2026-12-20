@@ -20,13 +20,15 @@ import { colors } from '../theme/colors';
 import { radius, spacing } from '../theme/spacing';
 import type { Field } from '../types/field';
 import { AREA_UNIT_KEYS, formatArea } from '../utils/area';
+import { cropLabel } from '../utils/crop';
+import { formatDate } from '../utils/date';
 
 // AG-17 / PID5: list of the farm's fields (FM-02).
 type Props = NativeStackScreenProps<RootStackParamList, 'Fields'>;
 
 export default function FieldsScreen({ navigation }: Props) {
   const { session, signOut } = useSession();
-  const { t } = useLanguage();
+  const { t, isUrdu } = useLanguage();
   const token = session?.token;
   const canEdit = session?.user.role === 'owner' || session?.user.role === 'supervisor';
 
@@ -113,27 +115,34 @@ export default function FieldsScreen({ navigation }: Props) {
             ) : undefined
           }
           ListEmptyComponent={<Text style={styles.empty}>{t('fieldsEmpty')}</Text>}
-          renderItem={({ item }) => (
-            <Pressable
-              style={({ pressed }) => [styles.card, pressed && canEdit && styles.cardPressed]}
-              onPress={canEdit ? () => navigation.navigate('FieldForm', { fieldId: item.id }) : undefined}
-              disabled={!canEdit}
-              accessibilityRole={canEdit ? 'button' : undefined}
-              accessibilityLabel={`${item.name}, ${formatArea(item.area)} ${t(AREA_UNIT_KEYS[item.areaUnit])}`}
-            >
-              <View style={styles.cardText}>
-                <Text style={styles.cardTitle}>
-                  {item.name} · {formatArea(item.area)} {t(AREA_UNIT_KEYS[item.areaUnit])}
-                </Text>
-                {/* Seasons come in AG-18/AG-19; until then no field has an active season. */}
-                <Text style={styles.cardSub}>{t('noActiveSeason')}</Text>
-              </View>
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>{t('statusEmpty')}</Text>
-              </View>
-              {canEdit && <Text style={styles.chevron}>›</Text>}
-            </Pressable>
-          )}
+          renderItem={({ item }) => {
+            const active = item.activeSeason;
+            const areaText = `${formatArea(item.area)} ${t(AREA_UNIT_KEYS[item.areaUnit])}`;
+            const sub = active
+              ? `${cropLabel(active.crop, t)} · ${t('sown')} ${formatDate(active.startDate, isUrdu, false)}`
+              : t('noActiveSeason');
+            return (
+              <Pressable
+                style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+                onPress={() => navigation.navigate('FieldSeason', { fieldId: item.id })}
+                accessibilityRole="button"
+                accessibilityLabel={`${item.name}, ${areaText}, ${sub}`}
+              >
+                <View style={styles.cardText}>
+                  <Text style={styles.cardTitle}>
+                    {item.name} · {areaText}
+                  </Text>
+                  <Text style={styles.cardSub}>{sub}</Text>
+                </View>
+                <View style={[styles.badge, active && styles.badgeGrowing]}>
+                  <Text style={[styles.badgeText, active && styles.badgeTextGrowing]}>
+                    {t(active ? 'statusGrowing' : 'statusEmpty')}
+                  </Text>
+                </View>
+                <Text style={styles.chevron}>›</Text>
+              </Pressable>
+            );
+          }}
         />
       )}
 
@@ -199,6 +208,8 @@ const styles = StyleSheet.create({
     marginLeft: spacing.sm,
   },
   badgeText: { fontSize: 14, fontWeight: '700', color: colors.textSecondary },
+  badgeGrowing: { backgroundColor: colors.selected },
+  badgeTextGrowing: { color: colors.primary },
   chevron: { fontSize: 26, color: colors.textSecondary, marginLeft: spacing.sm },
   fab: {
     position: 'absolute',

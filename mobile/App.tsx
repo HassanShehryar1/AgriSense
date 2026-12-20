@@ -8,7 +8,9 @@ import { LanguageProvider, useLanguage } from './src/i18n/LanguageContext';
 import type { RootStackParamList } from './src/navigation/types';
 import FarmProfileScreen from './src/screens/FarmProfileScreen';
 import FieldFormScreen from './src/screens/FieldFormScreen';
+import FieldSeasonScreen from './src/screens/FieldSeasonScreen';
 import FieldsScreen from './src/screens/FieldsScreen';
+import SeasonFormScreen from './src/screens/SeasonFormScreen';
 import HomeScreen from './src/screens/HomeScreen';
 import LanguageScreen from './src/screens/LanguageScreen';
 import LoginScreen from './src/screens/LoginScreen';
@@ -39,6 +41,23 @@ function GuardedFieldForm(props: NativeStackScreenProps<RootStackParamList, 'Fie
   return (
     <RoleGate roles={['owner', 'supervisor']}>
       <FieldFormScreen {...props} />
+    </RoleGate>
+  );
+}
+
+function GuardedFieldSeason(props: NativeStackScreenProps<RootStackParamList, 'FieldSeason'>) {
+  return (
+    <RoleGate roles={['owner', 'supervisor', 'worker']}>
+      <FieldSeasonScreen {...props} />
+    </RoleGate>
+  );
+}
+
+// Only owner and supervisor create seasons (FM-04). The server checks this too (AG-18).
+function GuardedSeasonForm(props: NativeStackScreenProps<RootStackParamList, 'SeasonForm'>) {
+  return (
+    <RoleGate roles={['owner', 'supervisor']}>
+      <SeasonFormScreen {...props} />
     </RoleGate>
   );
 }
@@ -93,6 +112,8 @@ function RootNavigator() {
             />
             <Stack.Screen name="Fields" component={GuardedFields} options={plainHeader} />
             <Stack.Screen name="FieldForm" component={GuardedFieldForm} options={plainHeader} />
+            <Stack.Screen name="FieldSeason" component={GuardedFieldSeason} options={plainHeader} />
+            <Stack.Screen name="SeasonForm" component={GuardedSeasonForm} options={plainHeader} />
           </>
         ) : (
           <>

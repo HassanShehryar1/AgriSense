@@ -82,6 +82,34 @@ def _check_no_overlap(
         )
 
 
+def active_seasons_by_field(
+    session: Session, farm: Farm, on: date | None = None
+) -> dict[uuid.UUID, dict]:
+    """Each field's season that includes `on` (today by default), in one query.
+
+    Seasons on a field never overlap, so there is at most one per field.
+    """
+    on = on or today()
+    rows = session.scalars(
+        select(Season).where(
+            Season.farm_id == farm.id,
+            Season.deleted_at.is_(None),
+            Season.start_date <= on,
+            Season.end_date >= on,
+        )
+    )
+    return {
+        s.field_id: {
+            "id": s.id,
+            "season_type": s.season_type,
+            "crop": s.crop,
+            "start_date": s.start_date,
+            "end_date": s.end_date,
+        }
+        for s in rows
+    }
+
+
 def list_seasons(session: Session, farm: Farm, field_id: uuid.UUID) -> list[Season]:
     get_field(session, farm, field_id)  # 404 if the field is not on this farm
     return list(

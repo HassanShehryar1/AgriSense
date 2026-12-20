@@ -2,6 +2,7 @@ import { API_BASE_URL, REQUEST_TIMEOUT_MS, USE_FAKE_API } from '../config';
 import type { AreaUnit } from '../types/farm';
 import type { Field, FieldInput } from '../types/field';
 import { getFarm } from './farmService';
+import { fakeActiveSeason } from './seasonService';
 
 // AG-17: talks to the fields API from AG-16 (GET/POST /fields, GET/PUT /fields/{id}).
 
@@ -26,6 +27,13 @@ type ApiField = {
   area: number;
   area_unit: AreaUnit;
   area_acres: number;
+  active_season: {
+    id: string;
+    season_type: 'rabi' | 'kharif';
+    crop: string;
+    start_date: string;
+    end_date: string;
+  } | null;
 };
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -58,6 +66,15 @@ function fromApi(f: ApiField): Field {
     area: f.area,
     areaUnit: f.area_unit,
     areaAcres: f.area_acres,
+    activeSeason: f.active_season
+      ? {
+          id: f.active_season.id,
+          seasonType: f.active_season.season_type,
+          crop: f.active_season.crop,
+          startDate: f.active_season.start_date,
+          endDate: f.active_season.end_date,
+        }
+      : null,
   };
 }
 
@@ -92,6 +109,7 @@ async function fakeView(token: string, f: { id: string; name: string; areaAcres:
     area: round(f.areaAcres / ACRES_PER_UNIT[unit], 2),
     areaUnit: unit,
     areaAcres: f.areaAcres,
+    activeSeason: fakeActiveSeason(f.id),
   };
 }
 

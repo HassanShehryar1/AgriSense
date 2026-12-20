@@ -7,14 +7,16 @@ import { spacing } from '../theme/spacing';
 
 // Figma "Field Ledger" header: big title in the current language,
 // with the same title in the other language underneath (e.g. "Fields" / "کھیت").
-export default function ScreenTitle({ titleKey }: { titleKey: StringKey }) {
+// `title` replaces the big title (e.g. "Field 1 · Wheat"); the line underneath is
+// still `titleKey` in the other language (e.g. "فصل کی تفصیل"), as in Figma PID6.
+export default function ScreenTitle({ titleKey, title }: { titleKey: StringKey; title?: string }) {
   const { t, isUrdu } = useLanguage();
   // Right-to-left layout for Urdu mode is set up app-wide in AG-33.
   const other = isUrdu ? strings.en[titleKey] : strings.ur[titleKey];
 
   return (
     <View style={styles.header}>
-      <Text style={styles.title}>{t(titleKey)}</Text>
+      <Text style={styles.title}>{title ?? t(titleKey)}</Text>
       <Text style={styles.subtitle}>{other}</Text>
     </View>
   );
