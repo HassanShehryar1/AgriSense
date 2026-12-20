@@ -159,3 +159,17 @@ export async function createSeason(
   if (!res.ok) throw errorForStatus(res.status);
   return fromApi((await res.json()) as ApiSeason);
 }
+
+// AG-20 / FM-05: hide the season from the list; its activities and costs are kept.
+export async function archiveSeason(token: string, id: string): Promise<void> {
+  if (USE_FAKE_API) {
+    await wait(400);
+    fakeSeasons = fakeSeasons.filter((s) => s.id !== id);
+    return;
+  }
+  const res = await request(`/seasons/${id}/archive`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+  });
+  if (!res.ok) throw errorForStatus(res.status);
+}

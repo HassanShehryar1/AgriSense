@@ -109,7 +109,7 @@ export default function FieldsScreen({ navigation }: Props) {
           ListHeaderComponent={
             fields.length > 0 && unit ? (
               <Text style={styles.summary}>
-                {fields.length} {t('fieldsCount')} · {formatArea(totalArea)}{' '}
+                {fields.length} {t(fields.length === 1 ? 'fieldsCountOne' : 'fieldsCount')} · {formatArea(totalArea)}{' '}
                 {t(AREA_UNIT_KEYS[unit])}
               </Text>
             ) : undefined

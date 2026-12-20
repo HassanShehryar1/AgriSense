@@ -105,6 +105,8 @@ class FieldOut(BaseModel):
     area_unit: AreaUnit
     area_acres: float
     active_season: ActiveSeasonOut | None = None
+    archived: bool = False
+    archived_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -133,6 +135,8 @@ class SeasonOut(BaseModel):
     start_date: date
     end_date: date
     is_active: bool
+    archived: bool = False
+    archived_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
 

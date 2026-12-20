@@ -1,13 +1,14 @@
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import AppButton from '../components/AppButton';
+import ConfirmSheet from '../components/ConfirmSheet';
 import ScreenTitle from '../components/ScreenTitle';
 import { useLanguage } from '../i18n/LanguageContext';
 import type { RootStackParamList } from '../navigation/types';
 import { FieldError, getField } from '../services/fieldService';
-import { listSeasons, SeasonError } from '../services/seasonService';
+import { archiveSeason, listSeasons, SeasonError } from '../services/seasonService';
 import { useSession } from '../session/SessionContext';
 import { colors } from '../theme/colors';
 import { radius, spacing } from '../theme/spacing';
@@ -18,8 +19,9 @@ import { cropLabel } from '../utils/crop';
 import { formatDate, todayIso } from '../utils/date';
 
 // AG-19 / PID6 "Crop season detail": the field's active season, or an empty
-// state with "Create season". Operations (AG-21/22), costs, scouting notes and
-// archiving (AG-20) come later.
+// state with "Create season". Owner/supervisor can archive the active season
+// (AG-20 / FM-05, Figma "PID6 · Archive season"). Operations (AG-22),
+// costs and scouting notes come later.
 type Props = NativeStackScreenProps<RootStackParamList, 'FieldSeason'>;
 
 export default function FieldSeasonScreen({ navigation, route }: Props) {
@@ -37,6 +39,9 @@ export default function FieldSeasonScreen({ navigation, route }: Props) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [archiving, setArchiving] = useState(false);
+  const [archiveError, setArchiveError] = useState('');
 
   const load = useCallback(
     async (pull = false) => {
@@ -92,6 +97,27 @@ export default function FieldSeasonScreen({ navigation, route }: Props) {
   }
 
   const active = seasons.find((s) => s.isActive) ?? null;
+
+  const handleArchive = async () => {
+    if (!token || !active) return;
+    setArchiving(true);
+    setArchiveError('');
+    try {
+      await archiveSeason(token, active.id);
+      setConfirmOpen(false);
+      await load(); // the field now shows "No active season"
+    } catch (e) {
+      if (e instanceof SeasonError && e.message === 'SESSION_INVALID') {
+        await signOutRef.current();
+        return;
+      }
+      setArchiveError(
+        t(e instanceof SeasonError && e.message === 'NETWORK_ERROR' ? 'networkError' : 'somethingWrong')
+      );
+    } finally {
+      setArchiving(false);
+    }
+  };
   const others = seasons.filter((s) => s !== active);
   const today = todayIso();
   const areaText = `${formatArea(field.area)} ${t(AREA_UNIT_KEYS[field.areaUnit])}`;
@@ -99,7 +125,25 @@ export default function FieldSeasonScreen({ navigation, route }: Props) {
 
   return (
     <View style={styles.flex}>
-      <ScreenTitle titleKey="seasonDetail" title={title} />
+      <ScreenTitle
+        titleKey="seasonDetail"
+        title={title}
+        action={
+          canEdit && active ? (
+            <Pressable
+              style={({ pressed }) => [styles.pill, pressed && styles.pillPressed]}
+              onPress={() => {
+                setArchiveError('');
+                setConfirmOpen(true);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={t('archiveSeason')}
+            >
+              <Text style={styles.pillText}>{t('archive')}</Text>
+            </Pressable>
+          ) : undefined
+        }
+      />
       <ScrollView
         contentContainerStyle={styles.container}
         refreshControl={
@@ -185,8 +229,32 @@ export default function FieldSeasonScreen({ navigation, route }: Props) {
           </View>
         )}
       </ScrollView>
+
+      {active && (
+        <ConfirmSheet
+          visible={confirmOpen}
+          title={t('archiveSeasonTitle')}
+          body={t('archiveSeasonBody').replace(
+            '{name}',
+            `${field.name} · ${cropLabel(active.crop, t)} (${seasonLabel(active, t)})`
+          )}
+          confirmLabel={t('archiveSeason')}
+          busy={archiving}
+          error={archiveError}
+          onConfirm={handleArchive}
+          onClose={() => setConfirmOpen(false)}
+        />
+      )}
     </View>
   );
+}
+
+// "Rabi 2026–27" or "Kharif 2027"
+function seasonLabel(s: Season, t: (k: 'rabi' | 'kharif') => string): string {
+  const start = Number(s.startDate.slice(0, 4));
+  const end = Number(s.endDate.slice(0, 4));
+  const years = end > start ? `${start}–${String(end).slice(2)}` : `${start}`;
+  return `${t(s.seasonType)} ${years}`;
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
@@ -252,6 +320,18 @@ const styles = StyleSheet.create({
     marginLeft: spacing.sm,
   },
   badgeText: { fontSize: 13, fontWeight: '700', color: colors.textSecondary },
+  pill: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 999,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    marginTop: spacing.xs,
+    marginLeft: spacing.sm,
+    backgroundColor: colors.surface,
+  },
+  pillPressed: { backgroundColor: colors.selected },
+  pillText: { fontSize: 15, fontWeight: '600', color: colors.textSecondary },
   actions: { flexDirection: 'row', marginTop: spacing.lg, marginHorizontal: -spacing.xs },
   action: { flex: 1, marginHorizontal: spacing.xs },
 });

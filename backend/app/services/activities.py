@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import CropActivity, Farm, Field, Season, User
-from app.services.seasons import get_season
+from app.services.seasons import ensure_season_not_archived, get_season
 from app.units import from_acres, from_kg, rate_from_per_acre, rate_to_per_acre, to_kg
 
 AREA_LABEL = {"acre": "acre", "kanal": "kanal", "hectare": "hectare"}
@@ -167,6 +167,7 @@ def create_activity(
     session: Session, farm: Farm, actor: User, season_id: uuid.UUID, data: dict
 ) -> tuple[CropActivity, Field]:
     season = get_season(session, farm, season_id)
+    ensure_season_not_archived(season)  # archived seasons are read-only (FM-05)
     activity = CropActivity(farm_id=farm.id, season_id=season.id, created_by=actor.id)
     _apply(activity, farm, data)
     session.add(activity)
@@ -179,6 +180,7 @@ def update_activity(
     session: Session, farm: Farm, activity_id: uuid.UUID, data: dict
 ) -> tuple[CropActivity, Field]:
     activity, field = get_activity(session, farm, activity_id)
+    ensure_season_not_archived(session.get(Season, activity.season_id))
     _apply(activity, farm, data)
     session.flush()
     session.refresh(activity)

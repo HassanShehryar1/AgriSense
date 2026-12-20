@@ -14,6 +14,7 @@ export class FieldError extends Error {
       | 'NOT_FOUND'
       | 'VALIDATION'
       | 'NAME_TAKEN'
+      | 'ARCHIVED'
       | 'NETWORK_ERROR'
       | 'SERVER_ERROR'
   ) {
@@ -178,4 +179,15 @@ export async function updateField(token: string, id: string, input: FieldInput):
   });
   if (!res.ok) throw errorForStatus(res.status);
   return fromApi((await res.json()) as ApiField);
+}
+
+// AG-20 / FM-05: hide the field from the list; its seasons and records are kept.
+export async function archiveField(token: string, id: string): Promise<void> {
+  if (USE_FAKE_API) {
+    await wait(400);
+    fakeFields = fakeFields.filter((f) => f.id !== id);
+    return;
+  }
+  const res = await request(`/fields/${id}/archive`, { method: 'POST', headers: headers(token) });
+  if (!res.ok) throw errorForStatus(res.status);
 }
