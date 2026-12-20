@@ -1,3 +1,5 @@
+import type { AreaUnit } from '../types/farm';
+
 export type RootStackParamList = {
   Language: undefined;
   Login: undefined;
@@ -8,4 +10,5 @@ export type RootStackParamList = {
   FieldSeason: { fieldId: string };
   SeasonForm: { fieldId: string; fieldLabel: string };
   AddOperation: { seasonId: string; context: string; seasonVariety: string | null };
+  Harvest: { seasonId: string; context: string; fieldArea: number; areaUnit: AreaUnit };
 };

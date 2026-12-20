@@ -168,6 +168,13 @@ export async function createActivity(token: string, seasonId: string, input: Act
       seedRateUnit: input.type === 'sowing' && b.seed_rate != null ? 'kg/acre' : null,
       waterSource: (b.water_source as Activity['waterSource']) ?? null,
       durationHours: (b.duration_hours as number | null) ?? null,
+      quantity: (b.quantity as number | null) ?? null,
+      quantityUnit: input.type === 'harvest' ? 'kg' : null,
+      moisturePercent: (b.moisture_percent as number | null) ?? null,
+      disposition: (b.disposition as Activity['disposition']) ?? null,
+      // fake field f1 is 12 acres
+      yieldPerArea: input.type === 'harvest' && b.quantity != null ? Number(((b.quantity as number) / 12).toFixed(2)) : null,
+      yieldUnit: input.type === 'harvest' ? 'kg/acre' : null,
     };
     fakeActivities = [...fakeActivities, created];
     return created;

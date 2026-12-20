@@ -11,6 +11,7 @@ import FarmProfileScreen from './src/screens/FarmProfileScreen';
 import FieldFormScreen from './src/screens/FieldFormScreen';
 import FieldSeasonScreen from './src/screens/FieldSeasonScreen';
 import FieldsScreen from './src/screens/FieldsScreen';
+import HarvestScreen from './src/screens/HarvestScreen';
 import SeasonFormScreen from './src/screens/SeasonFormScreen';
 import HomeScreen from './src/screens/HomeScreen';
 import LanguageScreen from './src/screens/LanguageScreen';
@@ -72,6 +73,15 @@ function GuardedAddOperation(props: NativeStackScreenProps<RootStackParamList, '
   );
 }
 
+// Only owner and supervisor record harvests (CR-06). The server checks this too (AG-21).
+function GuardedHarvest(props: NativeStackScreenProps<RootStackParamList, 'Harvest'>) {
+  return (
+    <RoleGate roles={['owner', 'supervisor']}>
+      <HarvestScreen {...props} />
+    </RoleGate>
+  );
+}
+
 // Figma screens draw their own big title, so the bar only shows the back arrow
 const plainHeader = {
   title: '',
@@ -125,6 +135,7 @@ function RootNavigator() {
             <Stack.Screen name="FieldSeason" component={GuardedFieldSeason} options={plainHeader} />
             <Stack.Screen name="SeasonForm" component={GuardedSeasonForm} options={plainHeader} />
             <Stack.Screen name="AddOperation" component={GuardedAddOperation} options={plainHeader} />
+            <Stack.Screen name="Harvest" component={GuardedHarvest} options={plainHeader} />
           </>
         ) : (
           <>

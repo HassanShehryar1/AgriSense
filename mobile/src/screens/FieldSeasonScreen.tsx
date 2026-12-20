@@ -16,7 +16,7 @@ import { radius, spacing } from '../theme/spacing';
 import type { Activity, SeasonYield } from '../types/activity';
 import type { Field } from '../types/field';
 import type { Season } from '../types/season';
-import { ACTIVITY_TITLE_KEYS, activityDetail, formatPkr } from '../utils/activity';
+import { ACTIVITY_TITLE_KEYS, activityDetail, formatPkr, unitLabel } from '../utils/activity';
 import { AREA_UNIT_KEYS, formatArea } from '../utils/area';
 import { cropLabel } from '../utils/crop';
 import { formatDate, todayIso } from '../utils/date';
@@ -24,7 +24,8 @@ import { formatDate, todayIso } from '../utils/date';
 // AG-19 / PID6 "Crop season detail": the field's active season, or an empty
 // state with "Create season". Owner/supervisor can archive the active season
 // (AG-20 / FM-05, Figma "PID6 · Archive season"). The operations timeline,
-// "Add operation" and "Cost so far" come from AG-22. Scouting notes come later.
+// "Add operation" and "Cost so far" come from AG-22; "Harvest" and the Yield
+// row from AG-23. Scouting notes come later.
 type Props = NativeStackScreenProps<RootStackParamList, 'FieldSeason'>;
 
 export default function FieldSeasonScreen({ navigation, route }: Props) {
@@ -182,6 +183,15 @@ export default function FieldSeasonScreen({ navigation, route }: Props) {
                 <Text style={styles.costLabel}>{t('costSoFar')}</Text>
                 <Text style={styles.costValue}>{formatPkr(seasonYield?.totalCostPkr ?? 0)}</Text>
               </View>
+              {seasonYield && seasonYield.harvests > 0 && seasonYield.yieldPerArea !== null && (
+                <View style={[styles.seasonRow, styles.costRow]}>
+                  <Text style={styles.costLabel}>{t('yieldLabel')}</Text>
+                  <Text style={styles.yieldValue}>
+                    {seasonYield.yieldPerArea} {unitLabel(seasonYield.yieldUnit, t)} ·{' '}
+                    {seasonYield.totalQuantity} {unitLabel(seasonYield.quantityUnit, t)} {t('total')}
+                  </Text>
+                </View>
+              )}
             </View>
 
             <View style={[styles.sectionRow, styles.sectionRowSplit]}>
@@ -216,17 +226,33 @@ export default function FieldSeasonScreen({ navigation, route }: Props) {
               )}
             </View>
             {canEdit && (
-              <View style={styles.addOperation}>
-                <AppButton
-                  title={`＋ ${t('addOperation')}`}
-                  onPress={() =>
-                    navigation.navigate('AddOperation', {
-                      seasonId: active.id,
-                      context: `${field.name} · ${cropLabel(active.crop, t)} · ${seasonLabel(active, t)}`,
-                      seasonVariety: active.variety,
-                    })
-                  }
-                />
+              <View style={styles.addRow}>
+                <View style={styles.addMain}>
+                  <AppButton
+                    title={`＋ ${t('addOperation')}`}
+                    onPress={() =>
+                      navigation.navigate('AddOperation', {
+                        seasonId: active.id,
+                        context: `${field.name} · ${cropLabel(active.crop, t)} · ${seasonLabel(active, t)}`,
+                        seasonVariety: active.variety,
+                      })
+                    }
+                  />
+                </View>
+                <View style={styles.addSide}>
+                  <AppButton
+                    title={`＋ ${t('recordHarvest')}`}
+                    variant="outline"
+                    onPress={() =>
+                      navigation.navigate('Harvest', {
+                        seasonId: active.id,
+                        context: `${field.name} · ${cropLabel(active.crop, t)} · ${areaText}`,
+                        fieldArea: field.area,
+                        areaUnit: field.areaUnit,
+                      })
+                    }
+                  />
+                </View>
               </View>
             )}
           </>
@@ -373,7 +399,10 @@ const styles = StyleSheet.create({
   timelineGap: { paddingBottom: spacing.md },
   timelineTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary },
   timelineSub: { fontSize: 14, color: colors.textSecondary, marginTop: 2 },
-  addOperation: { marginTop: spacing.md },
+  addRow: { flexDirection: 'row', marginTop: spacing.md, marginHorizontal: -spacing.xs },
+  addMain: { flex: 3, marginHorizontal: spacing.xs },
+  addSide: { flex: 2, marginHorizontal: spacing.xs },
+  yieldValue: { fontSize: 15, fontWeight: '700', color: colors.primary, flexShrink: 1, textAlign: 'right' },
   otherRow: {
     flexDirection: 'row',
     alignItems: 'center',
