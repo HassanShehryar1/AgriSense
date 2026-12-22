@@ -140,3 +140,24 @@ def list_health(actor:User=Depends(can_view),session:Session=Depends(get_session
 @router.post("/health",response_model=HealthEventOut,status_code=201)
 def create_health(body:HealthEventIn,actor:User=Depends(can_edit),session:Session=Depends(get_session)):
     farm=_own_farm(session,actor);_animal_in_farm(session,farm,body.animal_id);row=HealthEvent(farm_id=farm.id,created_by=actor.id,**body.model_dump());session.add(row);session.flush();return row
+
+@router.post("/sheds/{shed_id}/restore", response_model=ShedOut)
+def restore_shed(shed_id: uuid.UUID, actor: User = Depends(can_edit), session: Session = Depends(get_session)):
+    farm = _own_farm(session, actor)
+    row = session.scalar(select(Shed).where(Shed.id == shed_id, Shed.farm_id == farm.id, Shed.deleted_at.is_(None)))
+    if not row: _not_found()
+    row.archived_at = None; row.archived_by = None; row.status = "active"; session.flush(); return _shed_out(row)
+
+@router.post("/groups/{group_id}/restore", response_model=AnimalGroupOut)
+def restore_group(group_id: uuid.UUID, actor: User = Depends(can_edit), session: Session = Depends(get_session)):
+    farm = _own_farm(session, actor)
+    row = session.scalar(select(AnimalGroup).where(AnimalGroup.id == group_id, AnimalGroup.farm_id == farm.id, AnimalGroup.deleted_at.is_(None)))
+    if not row: _not_found()
+    row.archived_at = None; row.archived_by = None; session.flush(); return _group_out(row)
+
+@router.post("/animals/{animal_id}/restore", response_model=AnimalOut)
+def restore_animal(animal_id: uuid.UUID, actor: User = Depends(can_edit), session: Session = Depends(get_session)):
+    farm = _own_farm(session, actor)
+    row = session.scalar(select(Animal).where(Animal.id == animal_id, Animal.farm_id == farm.id, Animal.deleted_at.is_(None)))
+    if not row: _not_found()
+    row.archived_at = None; row.archived_by = None; session.flush(); return _animal_out(row)

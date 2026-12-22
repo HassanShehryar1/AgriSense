@@ -61,3 +61,10 @@ def create_movement(body:StockMovementIn,actor:User=Depends(can_edit),session:Se
     elif body.movement_type in {"issue","waste"}:item.quantity -= body.quantity
     elif body.movement_type=="adjustment":item.quantity=body.quantity
     row=StockMovement(farm_id=farm.id,created_by=actor.id,**body.model_dump());session.add(row);session.flush();return row
+
+@router.post("/items/{item_id}/restore", response_model=StockItemOut)
+def restore_item(item_id: uuid.UUID, actor: User = Depends(can_edit), session: Session = Depends(get_session)):
+    farm = _own_farm(session, actor)
+    row = session.scalar(select(StockItem).where(StockItem.id == item_id, StockItem.farm_id == farm.id, StockItem.deleted_at.is_(None)))
+    if not row: raise HTTPException(404, "Stock item not found")
+    row.archived_at = None; row.status = "active"; session.flush(); return _item_out(row)
