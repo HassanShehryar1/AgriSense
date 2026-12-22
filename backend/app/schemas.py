@@ -199,3 +199,83 @@ class SeasonYieldOut(BaseModel):
     yield_per_area: float | None
     yield_unit: str
     total_cost_pkr: float
+
+# ---------- Dairy and inventory (Sprint 2: S2-9 to S2-17) ----------
+class ShedIn(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    capacity: int | None = Field(default=None, gt=0, le=100000)
+
+class ShedOut(BaseModel):
+    id: uuid.UUID; name: str; capacity: int | None; status: str
+    archived: bool = False; archived_at: datetime | None = None
+    created_at: datetime; updated_at: datetime
+
+class AnimalGroupIn(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    shed_id: uuid.UUID | None = None
+    purpose: str | None = Field(default=None, max_length=120)
+
+class AnimalGroupOut(BaseModel):
+    id: uuid.UUID; name: str; shed_id: uuid.UUID | None; purpose: str | None; status: str = "active"
+    archived: bool = False; archived_at: datetime | None = None
+    created_at: datetime; updated_at: datetime
+
+class AnimalIn(BaseModel):
+    tag_number: str = Field(min_length=1, max_length=40)
+    group_id: uuid.UUID | None = None
+    shed_id: uuid.UUID | None = None
+    breed: str | None = Field(default=None, max_length=80)
+    birth_date: date | None = None
+    sex: Literal["male", "female", "unknown"] | None = None
+    status: Literal["active", "sold", "deceased", "inactive"] = "active"
+
+class AnimalOut(BaseModel):
+    id: uuid.UUID; tag_number: str; group_id: uuid.UUID | None; shed_id: uuid.UUID | None
+    breed: str | None; birth_date: date | None; sex: str | None; status: str
+    archived: bool = False; archived_at: datetime | None = None
+    created_at: datetime; updated_at: datetime
+
+class FeedingIn(BaseModel):
+    animal_id: uuid.UUID | None = None
+    group_id: uuid.UUID | None = None
+    feed_type: str = Field(min_length=1, max_length=80)
+    quantity_kg: Decimal = Field(gt=0, le=100000, decimal_places=3)
+    feeding_date: date
+    issue_note: str | None = Field(default=None, max_length=500)
+
+class FeedingOut(FeedingIn):
+    id: uuid.UUID; created_at: datetime; updated_at: datetime
+
+class HealthEventIn(BaseModel):
+    animal_id: uuid.UUID
+    event_type: str = Field(min_length=1, max_length=80)
+    event_date: date
+    notes: str | None = Field(default=None, max_length=1000)
+    treatment: str | None = Field(default=None, max_length=500)
+
+class HealthEventOut(HealthEventIn):
+    id: uuid.UUID; reviewed_by: uuid.UUID | None; created_at: datetime; updated_at: datetime
+
+class StockItemIn(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    category: str = Field(min_length=1, max_length=60)
+    unit: str = Field(min_length=1, max_length=20)
+    quantity: Decimal = Field(default=Decimal("0"), ge=0, le=100000000, decimal_places=3)
+    reorder_level: Decimal | None = Field(default=None, ge=0, le=100000000, decimal_places=3)
+
+class StockItemOut(BaseModel):
+    id: uuid.UUID; name: str; category: str; unit: str; quantity: Decimal
+    reorder_level: Decimal | None; status: str; low_stock: bool
+    archived: bool = False; archived_at: datetime | None = None
+    created_at: datetime; updated_at: datetime
+
+class StockMovementIn(BaseModel):
+    item_id: uuid.UUID
+    movement_type: Literal["receive", "issue", "waste", "adjustment"]
+    quantity: Decimal = Field(gt=0, le=100000000, decimal_places=3)
+    reference_type: str | None = Field(default=None, max_length=30)
+    reference_id: uuid.UUID | None = None
+    reason: str | None = Field(default=None, max_length=500)
+
+class StockMovementOut(StockMovementIn):
+    id: uuid.UUID; created_at: datetime; updated_at: datetime

@@ -75,7 +75,19 @@ export default function HomeScreen({ navigation }: Props) {
           title={t(item.titleKey)}
           soonLabel={t('comingSoon')}
           onPress={
-            item.route ? () => navigation.navigate(item.route!) : undefined
+            item.route
+              ? () => {
+                  if (item.route === 'Sprint2Records') {
+                    navigation.navigate('Sprint2Records', {
+                      tab: item.key === 'inventory' ? 'inventory' : 'dairy',
+                    });
+                  } else if (item.route === 'Fields') {
+                    navigation.navigate('Fields');
+                  } else {
+                    navigation.navigate('FarmProfile');
+                  }
+                }
+              : undefined
           }
         />
       ))}

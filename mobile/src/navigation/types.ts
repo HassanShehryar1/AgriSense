@@ -11,4 +11,5 @@ export type RootStackParamList = {
   SeasonForm: { fieldId: string; fieldLabel: string };
   AddOperation: { seasonId: string; context: string; seasonVariety: string | null };
   Harvest: { seasonId: string; context: string; fieldArea: number; areaUnit: AreaUnit };
+  Sprint2Records: { tab?: 'dairy' | 'inventory' };
 };

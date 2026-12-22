@@ -13,6 +13,7 @@ import FieldSeasonScreen from './src/screens/FieldSeasonScreen';
 import FieldsScreen from './src/screens/FieldsScreen';
 import HarvestScreen from './src/screens/HarvestScreen';
 import SeasonFormScreen from './src/screens/SeasonFormScreen';
+import Sprint2RecordsScreen from './src/screens/Sprint2RecordsScreen';
 import HomeScreen from './src/screens/HomeScreen';
 import LanguageScreen from './src/screens/LanguageScreen';
 import LoginScreen from './src/screens/LoginScreen';
@@ -136,6 +137,7 @@ function RootNavigator() {
             <Stack.Screen name="SeasonForm" component={GuardedSeasonForm} options={plainHeader} />
             <Stack.Screen name="AddOperation" component={GuardedAddOperation} options={plainHeader} />
             <Stack.Screen name="Harvest" component={GuardedHarvest} options={plainHeader} />
+            <Stack.Screen name="Sprint2Records" component={Sprint2RecordsScreen} options={plainHeader} />
           </>
         ) : (
           <>

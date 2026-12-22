@@ -234,3 +234,110 @@ class CropActivity(Timestamps, Base):
     moisture_percent: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
     disposition: Mapped[str | None] = mapped_column(String(10))
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+
+
+class Shed(Timestamps, Base):
+    __tablename__ = "sheds"
+    __table_args__ = (
+        CheckConstraint("capacity IS NULL OR capacity > 0", name="chk_shed_capacity"),
+        Index("uq_sheds_farm_name", "farm_id", text("lower(name)"), unique=True,
+              postgresql_where=text("deleted_at IS NULL")),
+    )
+    id: Mapped[uuid.UUID] = uuid_pk()
+    farm_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("farms.id"), index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    capacity: Mapped[int | None] = mapped_column()
+    status: Mapped[str] = mapped_column(String(20), server_default="active")
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    archived_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+
+
+class AnimalGroup(Timestamps, Base):
+    __tablename__ = "animal_groups"
+    __table_args__ = (Index("uq_animal_groups_farm_name", "farm_id", text("lower(name)"), unique=True,
+                         postgresql_where=text("deleted_at IS NULL")),)
+    id: Mapped[uuid.UUID] = uuid_pk()
+    farm_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("farms.id"), index=True)
+    shed_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("sheds.id"), index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    purpose: Mapped[str | None] = mapped_column(String(120))
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    archived_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+
+
+class Animal(Timestamps, Base):
+    __tablename__ = "animals"
+    __table_args__ = (
+        Index("uq_animals_farm_tag", "farm_id", text("lower(tag_number)"), unique=True,
+              postgresql_where=text("deleted_at IS NULL")),
+    )
+    id: Mapped[uuid.UUID] = uuid_pk()
+    farm_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("farms.id"), index=True)
+    group_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("animal_groups.id"), index=True)
+    shed_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("sheds.id"), index=True)
+    tag_number: Mapped[str] = mapped_column(String(40))
+    breed: Mapped[str | None] = mapped_column(String(80))
+    birth_date: Mapped[date | None] = mapped_column(Date)
+    sex: Mapped[str | None] = mapped_column(String(10))
+    status: Mapped[str] = mapped_column(String(20), server_default="active")
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    archived_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+
+
+class FeedingRecord(Timestamps, Base):
+    __tablename__ = "feeding_records"
+    id: Mapped[uuid.UUID] = uuid_pk()
+    farm_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("farms.id"), index=True)
+    animal_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("animals.id"), index=True)
+    group_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("animal_groups.id"), index=True)
+    feed_type: Mapped[str] = mapped_column(String(80))
+    quantity_kg: Mapped[Decimal] = mapped_column(Numeric(12, 3))
+    feeding_date: Mapped[date] = mapped_column(Date)
+    issue_note: Mapped[str | None] = mapped_column(String(500))
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+
+
+class HealthEvent(Timestamps, Base):
+    __tablename__ = "health_events"
+    id: Mapped[uuid.UUID] = uuid_pk()
+    farm_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("farms.id"), index=True)
+    animal_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("animals.id"), index=True)
+    event_type: Mapped[str] = mapped_column(String(80))
+    event_date: Mapped[date] = mapped_column(Date)
+    notes: Mapped[str | None] = mapped_column(String(1000))
+    treatment: Mapped[str | None] = mapped_column(String(500))
+    reviewed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+
+
+class StockItem(Timestamps, Base):
+    __tablename__ = "stock_items"
+    __table_args__ = (Index("uq_stock_items_farm_name", "farm_id", text("lower(name)"), unique=True,
+                         postgresql_where=text("deleted_at IS NULL")),)
+    id: Mapped[uuid.UUID] = uuid_pk()
+    farm_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("farms.id"), index=True)
+    name: Mapped[str] = mapped_column(String(120))
+    category: Mapped[str] = mapped_column(String(60))
+    unit: Mapped[str] = mapped_column(String(20))
+    quantity: Mapped[Decimal] = mapped_column(Numeric(14, 3), server_default="0")
+    reorder_level: Mapped[Decimal | None] = mapped_column(Numeric(14, 3))
+    status: Mapped[str] = mapped_column(String(20), server_default="active")
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+
+
+class StockMovement(Timestamps, Base):
+    __tablename__ = "stock_movements"
+    __table_args__ = (CheckConstraint("quantity > 0", name="chk_stock_movement_quantity"),)
+    id: Mapped[uuid.UUID] = uuid_pk()
+    farm_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("farms.id"), index=True)
+    item_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stock_items.id"), index=True)
+    movement_type: Mapped[str] = mapped_column(String(20))
+    quantity: Mapped[Decimal] = mapped_column(Numeric(14, 3))
+    reference_type: Mapped[str | None] = mapped_column(String(30))
+    reference_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    reason: Mapped[str | None] = mapped_column(String(500))
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
