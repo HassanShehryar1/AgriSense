@@ -34,6 +34,17 @@ def _farm_group(session, farm, group_id):
     if row is None: raise HTTPException(422, "Animal group does not belong to this farm")
     return row
 
+def _ensure_unique(session, farm, column, value, message, exclude_id=None):
+    """409 if another record of this farm already uses the value (upper/lower case ignored)."""
+    model = column.class_
+    q = select(model.id).where(model.farm_id == farm.id, func.lower(column) == value.lower(), model.deleted_at.is_(None))
+    if exclude_id is not None: q = q.where(model.id != exclude_id)
+    if session.scalar(q): raise HTTPException(409, message)
+
+SHED_TAKEN = "A shed with this name already exists"
+GROUP_TAKEN = "An animal group with this name already exists"
+TAG_TAKEN = "Animal tag already exists in this farm"
+
 @router.get("/sheds", response_model=list[ShedOut])
 def list_sheds(include_archived: bool=False, actor: User=Depends(can_view), session: Session=Depends(get_session)):
     farm=_own_farm(session,actor); q=select(Shed).where(Shed.farm_id==farm.id,Shed.deleted_at.is_(None))
@@ -45,7 +56,7 @@ def _shed_out(x): return {**_base(x),"name":x.name,"capacity":x.capacity,"status
 @router.post("/sheds", response_model=ShedOut, status_code=201)
 def create_shed(body:ShedIn, actor:User=Depends(can_edit), session:Session=Depends(get_session)):
     farm=_own_farm(session,actor); name=_clean(body.name)
-    if session.scalar(select(Shed.id).where(Shed.farm_id==farm.id,func.lower(Shed.name)==name.lower(),Shed.deleted_at.is_(None))): raise HTTPException(409,"A shed with this name already exists")
+    _ensure_unique(session, farm, Shed.name, name, SHED_TAKEN)
     row=Shed(farm_id=farm.id,name=name,capacity=body.capacity,created_by=actor.id); session.add(row); session.flush(); return _shed_out(row)
 
 @router.put("/sheds/{shed_id}", response_model=ShedOut)
@@ -53,7 +64,8 @@ def update_shed(shed_id:uuid.UUID,body:ShedIn,actor:User=Depends(can_edit),sessi
     farm=_own_farm(session,actor); row=session.scalar(select(Shed).where(Shed.id==shed_id,Shed.farm_id==farm.id,Shed.deleted_at.is_(None)))
     if not row: _not_found()
     if row.archived_at: raise HTTPException(409,"Archived shed cannot be changed")
-    row.name=_clean(body.name); row.capacity=body.capacity; session.flush(); return _shed_out(row)
+    name=_clean(body.name); _ensure_unique(session, farm, Shed.name, name, SHED_TAKEN, exclude_id=row.id)
+    row.name=name; row.capacity=body.capacity; session.flush(); return _shed_out(row)
 
 @router.post("/sheds/{shed_id}/archive", response_model=ShedOut)
 def archive_shed(shed_id:uuid.UUID,actor:User=Depends(can_edit),session:Session=Depends(get_session)):
@@ -72,7 +84,7 @@ def _group_out(x): return {**_base(x),"name":x.name,"shed_id":x.shed_id,"purpose
 @router.post("/groups",response_model=AnimalGroupOut,status_code=201)
 def create_group(body:AnimalGroupIn,actor:User=Depends(can_edit),session:Session=Depends(get_session)):
     farm=_own_farm(session,actor); _farm_shed(session,farm,body.shed_id); name=_clean(body.name)
-    if session.scalar(select(AnimalGroup.id).where(AnimalGroup.farm_id==farm.id,func.lower(AnimalGroup.name)==name.lower(),AnimalGroup.deleted_at.is_(None))): raise HTTPException(409,"An animal group with this name already exists")
+    _ensure_unique(session, farm, AnimalGroup.name, name, GROUP_TAKEN)
     row=AnimalGroup(farm_id=farm.id,shed_id=body.shed_id,name=name,purpose=body.purpose.strip() if body.purpose else None,created_by=actor.id);session.add(row);session.flush();return _group_out(row)
 
 @router.put("/groups/{group_id}",response_model=AnimalGroupOut)
@@ -80,7 +92,8 @@ def update_group(group_id:uuid.UUID,body:AnimalGroupIn,actor:User=Depends(can_ed
     farm=_own_farm(session,actor);row=session.scalar(select(AnimalGroup).where(AnimalGroup.id==group_id,AnimalGroup.farm_id==farm.id,AnimalGroup.deleted_at.is_(None)))
     if not row:_not_found()
     if row.archived_at:raise HTTPException(409,"Archived group cannot be changed")
-    _farm_shed(session,farm,body.shed_id);row.name=_clean(body.name);row.shed_id=body.shed_id;row.purpose=body.purpose;session.flush();return _group_out(row)
+    name=_clean(body.name); _ensure_unique(session, farm, AnimalGroup.name, name, GROUP_TAKEN, exclude_id=row.id)
+    _farm_shed(session,farm,body.shed_id);row.name=name;row.shed_id=body.shed_id;row.purpose=body.purpose;session.flush();return _group_out(row)
 
 @router.post("/groups/{group_id}/archive",response_model=AnimalGroupOut)
 def archive_group(group_id:uuid.UUID,actor:User=Depends(can_edit),session:Session=Depends(get_session)):
@@ -99,7 +112,7 @@ def _animal_out(x):return {**_base(x),"tag_number":x.tag_number,"group_id":x.gro
 @router.post("/animals",response_model=AnimalOut,status_code=201)
 def create_animal(body:AnimalIn,actor:User=Depends(can_edit),session:Session=Depends(get_session)):
     farm=_own_farm(session,actor);_farm_group(session,farm,body.group_id);_farm_shed(session,farm,body.shed_id);tag=_clean(body.tag_number)
-    if session.scalar(select(Animal.id).where(Animal.farm_id==farm.id,func.lower(Animal.tag_number)==tag.lower(),Animal.deleted_at.is_(None))):raise HTTPException(409,"Animal tag already exists in this farm")
+    _ensure_unique(session, farm, Animal.tag_number, tag, TAG_TAKEN)
     row=Animal(farm_id=farm.id,created_by=actor.id,tag_number=tag,group_id=body.group_id,shed_id=body.shed_id,breed=body.breed,birth_date=body.birth_date,sex=body.sex,status=body.status);session.add(row);session.flush();return _animal_out(row)
 
 @router.put("/animals/{animal_id}",response_model=AnimalOut)
@@ -108,7 +121,8 @@ def update_animal(animal_id:uuid.UUID,body:AnimalIn,actor:User=Depends(can_edit)
     if not row:_not_found()
     if row.archived_at:raise HTTPException(409,"Archived animal cannot be changed")
     _farm_group(session,farm,body.group_id);_farm_shed(session,farm,body.shed_id)
-    row.tag_number=_clean(body.tag_number);row.group_id=body.group_id;row.shed_id=body.shed_id;row.breed=body.breed;row.birth_date=body.birth_date;row.sex=body.sex;row.status=body.status;session.flush();return _animal_out(row)
+    tag=_clean(body.tag_number); _ensure_unique(session, farm, Animal.tag_number, tag, TAG_TAKEN, exclude_id=row.id)
+    row.tag_number=tag;row.group_id=body.group_id;row.shed_id=body.shed_id;row.breed=body.breed;row.birth_date=body.birth_date;row.sex=body.sex;row.status=body.status;session.flush();return _animal_out(row)
 
 @router.post("/animals/{animal_id}/archive",response_model=AnimalOut)
 def archive_animal(animal_id:uuid.UUID,actor:User=Depends(can_edit),session:Session=Depends(get_session)):

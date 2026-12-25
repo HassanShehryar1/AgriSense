@@ -39,7 +39,9 @@ def create_item(body:StockItemIn,actor:User=Depends(can_edit),session:Session=De
 
 @router.put("/items/{item_id}",response_model=StockItemOut)
 def update_item(item_id:uuid.UUID,body:StockItemIn,actor:User=Depends(can_edit),session:Session=Depends(get_session)):
-    farm=_own_farm(session,actor);row=_item(session,farm,item_id);row.name=body.name.strip();row.category=body.category.strip();row.unit=body.unit.strip();row.reorder_level=body.reorder_level;session.flush();return _item_out(row)
+    farm=_own_farm(session,actor);row=_item(session,farm,item_id);name=body.name.strip()
+    if session.scalar(select(StockItem.id).where(StockItem.farm_id==farm.id,func.lower(StockItem.name)==name.lower(),StockItem.id!=row.id,StockItem.deleted_at.is_(None))):raise HTTPException(409,"A stock item with this name already exists")
+    row.name=name;row.category=body.category.strip();row.unit=body.unit.strip();row.reorder_level=body.reorder_level;session.flush();return _item_out(row)
 
 @router.post("/items/{item_id}/archive",response_model=StockItemOut)
 def archive_item(item_id:uuid.UUID,actor:User=Depends(can_edit),session:Session=Depends(get_session)):
