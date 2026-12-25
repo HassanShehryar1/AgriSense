@@ -12,6 +12,7 @@ import FieldFormScreen from './src/screens/FieldFormScreen';
 import FieldSeasonScreen from './src/screens/FieldSeasonScreen';
 import FieldsScreen from './src/screens/FieldsScreen';
 import HarvestScreen from './src/screens/HarvestScreen';
+import RecordFormScreen from './src/screens/RecordFormScreen';
 import SeasonFormScreen from './src/screens/SeasonFormScreen';
 import Sprint2RecordsScreen from './src/screens/Sprint2RecordsScreen';
 import HomeScreen from './src/screens/HomeScreen';
@@ -83,6 +84,15 @@ function GuardedHarvest(props: NativeStackScreenProps<RootStackParamList, 'Harve
   );
 }
 
+// Only owner and supervisor change dairy and stock records. The server checks this too.
+function GuardedRecordForm(props: NativeStackScreenProps<RootStackParamList, 'RecordForm'>) {
+  return (
+    <RoleGate roles={['owner', 'supervisor']}>
+      <RecordFormScreen {...props} />
+    </RoleGate>
+  );
+}
+
 // Figma screens draw their own big title, so the bar only shows the back arrow
 const plainHeader = {
   title: '',
@@ -138,6 +148,7 @@ function RootNavigator() {
             <Stack.Screen name="AddOperation" component={GuardedAddOperation} options={plainHeader} />
             <Stack.Screen name="Harvest" component={GuardedHarvest} options={plainHeader} />
             <Stack.Screen name="Sprint2Records" component={Sprint2RecordsScreen} options={plainHeader} />
+            <Stack.Screen name="RecordForm" component={GuardedRecordForm} options={plainHeader} />
           </>
         ) : (
           <>

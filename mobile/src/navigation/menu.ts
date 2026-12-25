@@ -13,7 +13,7 @@ export const MENU_ITEMS: MenuItem[] = [
   { key: 'farm', titleKey: 'menuFarmProfile', roles: ['owner'], route: 'FarmProfile' },
   { key: 'fields', titleKey: 'menuFields', roles: ['owner', 'supervisor', 'worker'], route: 'Fields' },
   { key: 'tasks', titleKey: 'menuTasks', roles: ['owner', 'supervisor', 'worker'] },
-  { key: 'milk', titleKey: 'menuMilk', roles: ['owner', 'supervisor', 'worker'], route: 'Sprint2Records' },
+  { key: 'dairy', titleKey: 'menuDairy', roles: ['owner', 'supervisor', 'worker'], route: 'Sprint2Records' },
   { key: 'inventory', titleKey: 'menuInventory', roles: ['owner', 'supervisor'], route: 'Sprint2Records' },
   { key: 'reports', titleKey: 'menuReports', roles: ['owner', 'supervisor'] },
   { key: 'finance', titleKey: 'menuFinance', roles: ['owner'] },

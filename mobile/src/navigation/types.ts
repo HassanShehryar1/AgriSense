@@ -1,3 +1,4 @@
+import type { Animal, AnimalGroup, Shed, StockItem } from '../services/sprint2Service';
 import type { AreaUnit } from '../types/farm';
 
 export type RootStackParamList = {
@@ -12,4 +13,11 @@ export type RootStackParamList = {
   AddOperation: { seasonId: string; context: string; seasonVariety: string | null };
   Harvest: { seasonId: string; context: string; fieldArea: number; areaUnit: AreaUnit };
   Sprint2Records: { tab?: 'dairy' | 'inventory' };
+  RecordForm:
+    | { kind: 'shed'; record?: Shed }
+    | { kind: 'group'; record?: AnimalGroup }
+    | { kind: 'animal'; record?: Animal }
+    | { kind: 'stock'; record?: StockItem }
+    | { kind: 'movement'; record: StockItem }
+    | { kind: 'health'; record: Animal };
 };
