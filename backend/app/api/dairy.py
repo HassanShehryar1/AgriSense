@@ -24,7 +24,7 @@ def _base(row, archived=False):
 
 def _farm_shed(session, farm, shed_id):
     if shed_id is None: return None
-    row = session.scalar(select(Shed).where(Shed.id == shed_id, Shed.farm_id == farm.id, AnimalGroup.deleted_at.is_(None)))
+    row = session.scalar(select(Shed).where(Shed.id == shed_id, Shed.farm_id == farm.id, Shed.deleted_at.is_(None)))
     if row is None: raise HTTPException(422, "Shed does not belong to this farm")
     return row
 
@@ -45,19 +45,19 @@ def _shed_out(x): return {**_base(x),"name":x.name,"capacity":x.capacity,"status
 @router.post("/sheds", response_model=ShedOut, status_code=201)
 def create_shed(body:ShedIn, actor:User=Depends(can_edit), session:Session=Depends(get_session)):
     farm=_own_farm(session,actor); name=_clean(body.name)
-    if session.scalar(select(Shed.id).where(Shed.farm_id==farm.id,func.lower(Shed.name)==name.lower(),AnimalGroup.deleted_at.is_(None))): raise HTTPException(409,"A shed with this name already exists")
+    if session.scalar(select(Shed.id).where(Shed.farm_id==farm.id,func.lower(Shed.name)==name.lower(),Shed.deleted_at.is_(None))): raise HTTPException(409,"A shed with this name already exists")
     row=Shed(farm_id=farm.id,name=name,capacity=body.capacity,created_by=actor.id); session.add(row); session.flush(); return _shed_out(row)
 
 @router.put("/sheds/{shed_id}", response_model=ShedOut)
 def update_shed(shed_id:uuid.UUID,body:ShedIn,actor:User=Depends(can_edit),session:Session=Depends(get_session)):
-    farm=_own_farm(session,actor); row=session.scalar(select(Shed).where(Shed.id==shed_id,Shed.farm_id==farm.id,AnimalGroup.deleted_at.is_(None)))
+    farm=_own_farm(session,actor); row=session.scalar(select(Shed).where(Shed.id==shed_id,Shed.farm_id==farm.id,Shed.deleted_at.is_(None)))
     if not row: _not_found()
     if row.archived_at: raise HTTPException(409,"Archived shed cannot be changed")
     row.name=_clean(body.name); row.capacity=body.capacity; session.flush(); return _shed_out(row)
 
 @router.post("/sheds/{shed_id}/archive", response_model=ShedOut)
 def archive_shed(shed_id:uuid.UUID,actor:User=Depends(can_edit),session:Session=Depends(get_session)):
-    farm=_own_farm(session,actor); row=session.scalar(select(Shed).where(Shed.id==shed_id,Shed.farm_id==farm.id,AnimalGroup.deleted_at.is_(None)))
+    farm=_own_farm(session,actor); row=session.scalar(select(Shed).where(Shed.id==shed_id,Shed.farm_id==farm.id,Shed.deleted_at.is_(None)))
     if not row: _not_found()
     row.archived_at=row.archived_at or datetime.now(timezone.utc); row.archived_by=actor.id; session.flush(); return _shed_out(row)
 
