@@ -243,6 +243,11 @@ const en = {
   onlyOwnerSupervisorRecord: 'Only the owner or a supervisor can change records.',
   archiveRecordTitle: 'Archive this record?',
   archiveRecordBody: '{name} will be hidden from your lists. Its old records are kept.',
+  birthDate: 'Birth date',
+  clearDate: 'Clear date',
+  usedFor: 'Used for',
+  field: 'Field',
+  stockHistory: 'Stock history',
 } as const;
 
 export type StringKey = keyof typeof en;
@@ -490,6 +495,11 @@ const ur: Record<StringKey, string> = {
   onlyOwnerSupervisorRecord: 'صرف مالک یا سپروائزر ریکارڈ تبدیل کر سکتے ہیں۔',
   archiveRecordTitle: 'یہ ریکارڈ آرکائیو کریں؟',
   archiveRecordBody: '{name} آپ کی فہرستوں سے چھپ جائے گا۔ اس کا پرانا ریکارڈ محفوظ رہے گا۔',
+  birthDate: 'تاریخ پیدائش',
+  clearDate: 'تاریخ ہٹائیں',
+  usedFor: 'کس کے لیے استعمال ہوا',
+  field: 'کھیت',
+  stockHistory: 'اسٹاک کی تاریخ',
 };
 
 export const strings = { en, ur };

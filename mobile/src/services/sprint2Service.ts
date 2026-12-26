@@ -74,7 +74,10 @@ export type MovementInput = {
   movement_type: MovementType;
   quantity: number;
   reason: string | null;
+  reference_type: 'field' | 'animal' | null;
+  reference_id: string | null;
 };
+export type Movement = Omit<MovementInput, 'quantity'> & { id: string; quantity: string; created_at: string };
 
 export class RecordError extends Error {
   constructor(
@@ -144,3 +147,4 @@ export const createFeeding = (t: string, body: FeedingInput) => call(t, '/dairy/
 export const listHealth = (t: string) => call<HealthEvent[]>(t, '/dairy/health');
 export const createHealth = (t: string, body: HealthInput) => call(t, '/dairy/health', 'POST', body);
 export const createMovement = (t: string, body: MovementInput) => call(t, '/inventory/movements', 'POST', body);
+export const listMovements = (t: string, itemId: string) => call<Movement[]>(t, `/inventory/movements?item_id=${itemId}`);

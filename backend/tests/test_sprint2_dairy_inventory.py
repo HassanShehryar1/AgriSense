@@ -73,3 +73,17 @@ def test_worker_cannot_modify_sprint2_records(client, make_farm, make_user, logi
     item = client.post("/inventory/items", json={"name": "Item", "category": "Other", "unit": "kg", "quantity": 10}, headers=owner_headers).json()
     assert client.post("/dairy/sheds", json={"name": "Worker Shed"}, headers=worker_headers).status_code == 403
     assert client.post("/inventory/movements", json={"item_id": item["id"], "movement_type": "issue", "quantity": 1, "reason": "No"}, headers=worker_headers).status_code == 403
+
+
+def test_animal_group_archive_and_restore(client, make_farm, make_user, login):
+    farm = make_farm()
+    headers = login(make_user(UserRole.owner, farm))
+    group = client.post("/dairy/groups", json={"name": "Dry Cows"}, headers=headers).json()
+    everything = {"include_archived": "true"}
+    assert client.post(f"/dairy/groups/{group['id']}/archive", headers=headers).status_code == 200
+    assert client.get("/dairy/groups", headers=headers).json() == []
+    archived = client.get("/dairy/groups", params=everything, headers=headers).json()
+    assert [g["archived"] for g in archived] == [True]
+    restored = client.post(f"/dairy/groups/{group['id']}/restore", headers=headers)
+    assert restored.status_code == 200 and restored.json()["archived"] is False
+    assert [g["id"] for g in client.get("/dairy/groups", headers=headers).json()] == [group["id"]]

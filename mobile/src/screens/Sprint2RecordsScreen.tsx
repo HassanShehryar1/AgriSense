@@ -228,6 +228,9 @@ export default function Sprint2RecordsScreen({ navigation, route }: Props) {
                     badge={i.low_stock ? t('lowStock') : undefined}
                     tone="warning"
                   >
+                    <View style={styles.history}>
+                      <AppButton title={t('stockHistory')} variant="outline" onPress={() => navigation.navigate('StockHistory', { item: i })} />
+                    </View>
                     {canEdit && (
                       <View style={styles.actions}>
                         {!i.archived && (
@@ -272,6 +275,7 @@ const styles = StyleSheet.create({
   heading: { fontSize: 19, fontWeight: '700', color: colors.textPrimary, marginTop: spacing.md, marginBottom: spacing.md },
   empty: { fontSize: 16, color: colors.textSecondary, marginBottom: spacing.md },
   error: { fontSize: 16, fontWeight: '600', color: colors.error, marginBottom: spacing.md },
+  history: { paddingHorizontal: spacing.md, paddingBottom: spacing.sm },
   actions: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.md, paddingBottom: spacing.md },
   actionWide: { flex: 2 },
   action: { flex: 1 },
