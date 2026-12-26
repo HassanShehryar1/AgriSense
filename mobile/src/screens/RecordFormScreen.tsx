@@ -12,6 +12,7 @@ import SelectField from '../components/SelectField';
 import { useLanguage } from '../i18n/LanguageContext';
 import type { StringKey } from '../i18n/strings';
 import type { RootStackParamList } from '../navigation/types';
+import { listFields } from '../services/fieldService';
 import { animalsApi, createHealth, createMovement, groupsApi, shedsApi, stockApi } from '../services/sprint2Service';
 import type { Animal, AnimalGroup, AnimalStatus, MovementType, Shed, StockItem } from '../services/sprint2Service';
 import { useSession } from '../session/SessionContext';
@@ -234,6 +235,7 @@ function AnimalForm({ record, done }: FormProps<Animal>) {
   const [breed, setBreed] = useState(record?.breed ?? '');
   const [groupId, setGroupId] = useState(record?.group_id ?? '');
   const [shedId, setShedId] = useState(record?.shed_id ?? '');
+  const [birthDate, setBirthDate] = useState(record?.birth_date ?? '');
   const [status, setStatus] = useState<AnimalStatus>(record?.status ?? 'active');
   return (
     <FormPage
@@ -248,8 +250,8 @@ function AnimalForm({ record, done }: FormProps<Animal>) {
           group_id: groupId || null,
           shed_id: shedId || null,
           status,
-          // Not on this form yet, but kept when the record already has them
-          birth_date: record?.birth_date ?? null,
+          birth_date: birthDate || null,
+          // Not on this form, but kept when the record already has it
           sex: record?.sex ?? null,
         })
       }
@@ -260,6 +262,7 @@ function AnimalForm({ record, done }: FormProps<Animal>) {
         <>
           <AppInput label={t('tagNumber')} value={tag} onChangeText={setTag} error={errors.tag} />
           <AppInput label={t('breed')} value={breed} onChangeText={setBreed} placeholder={t('optional')} />
+          <DateField label={t('birthDate')} value={birthDate} onChange={setBirthDate} placeholder={t('optional')} maxDate={todayIso()} optional />
           <LinkField label={t('group')} value={groupId} rows={links.groups} linkedId={record?.group_id} failed={links.failed} onChange={setGroupId} />
           <LinkField label={t('shed')} value={shedId} rows={links.sheds} linkedId={record?.shed_id} failed={links.failed} onChange={setShedId} />
           <SelectField
@@ -322,12 +325,37 @@ function StockForm({ record, done }: FormProps<StockItem>) {
   );
 }
 
+/** Active fields and animals that stock can be issued to */
+function useTargets() {
+  const { session } = useSession();
+  const { t } = useLanguage();
+  const token = session?.token;
+  const [state, setState] = useState<{ options: { value: string; label: string }[]; failed: boolean }>({ options: [], failed: false });
+  useEffect(() => {
+    if (!token) return;
+    Promise.all([listFields(token), animalsApi.list(token)])
+      .then(([fields, animals]) =>
+        setState({
+          failed: false,
+          options: [
+            ...fields.map((f) => ({ value: `field:${f.id}`, label: `${t('field')}: ${f.name}` })),
+            ...animals.filter((a) => !a.archived).map((a) => ({ value: `animal:${a.id}`, label: `${t('animal')}: ${a.tag_number}` })),
+          ],
+        })
+      )
+      .catch(() => setState({ options: [], failed: true }));
+  }, [token, t]);
+  return state;
+}
+
 function MovementForm({ item, done }: { item: StockItem; done: () => void }) {
   const { t } = useLanguage();
   const [type, setType] = useState<MovementType>('issue');
   const [quantity, setQuantity] = useState('');
   const [reason, setReason] = useState('');
   const amount = parseNumber(quantity);
+  const [usedFor, setUsedFor] = useState(''); // 'field:<id>' or 'animal:<id>'
+  const targets = useTargets();
   const needsReason = type === 'waste' || type === 'adjustment';
   return (
     <FormPage
@@ -339,7 +367,17 @@ function MovementForm({ item, done }: { item: StockItem; done: () => void }) {
         ...((type === 'issue' || type === 'waste') && amount !== null && amount > Number(item.quantity) && { quantity: 'notEnoughStock' as const }),
         ...(needsReason && !reason.trim() && { reason: 'reasonRequired' as const }),
       })}
-      save={(token) => createMovement(token, { item_id: item.id, movement_type: type, quantity: amount ?? 0, reason: orNull(reason) })}
+      save={(token) => {
+        const [kind, id] = type === 'issue' && usedFor ? usedFor.split(':') : [];
+        return createMovement(token, {
+          item_id: item.id,
+          movement_type: type,
+          quantity: amount ?? 0,
+          reason: orNull(reason),
+          reference_type: (kind as 'field' | 'animal') ?? null,
+          reference_id: id ?? null,
+        });
+      }}
       done={done}
     >
       {(errors) => (
@@ -365,6 +403,15 @@ function MovementForm({ item, done }: { item: StockItem; done: () => void }) {
             keyboardType="decimal-pad"
             error={errors.quantity}
           />
+          {type === 'issue' && (
+            <SelectField
+              label={t('usedFor')}
+              value={usedFor}
+              options={[{ value: '', label: t('none') }, ...targets.options]}
+              onChange={setUsedFor}
+              error={targets.failed ? t('networkError') : undefined}
+            />
+          )}
           <AppInput label={t('reason')} value={reason} onChangeText={setReason} placeholder={needsReason ? undefined : t('optional')} error={errors.reason} />
         </>
       )}
