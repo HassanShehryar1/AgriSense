@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import AppButton from '../components/AppButton';
+import AppText from '../components/AppText';
+import FadeIn from '../components/FadeIn';
 import { useLanguage } from '../i18n/LanguageContext';
 import { menuForRole, ROLE_LABEL_KEYS } from '../navigation/menu';
 import type { RootStackParamList } from '../navigation/types';
@@ -19,7 +21,9 @@ type MenuCardProps = {
 };
 
 function MenuCard({ title, soonLabel, index, onPress }: MenuCardProps) {
+  const { rowDirection, isRTL } = useLanguage();
   const anim = useRef(new Animated.Value(0)).current;
+  const press = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
     Animated.timing(anim, {
@@ -30,6 +34,14 @@ function MenuCard({ title, soonLabel, index, onPress }: MenuCardProps) {
     }).start();
   }, [anim, index]);
 
+  const pressTo = (toValue: number) =>
+    Animated.spring(press, {
+      toValue,
+      useNativeDriver: true,
+      speed: 30,
+      bounciness: 6,
+    }).start();
+
   return (
     <Animated.View
       style={{
@@ -39,9 +51,27 @@ function MenuCard({ title, soonLabel, index, onPress }: MenuCardProps) {
         ],
       }}
     >
-      <Pressable style={styles.menuCard} onPress={onPress} disabled={!onPress}>
-        <Text style={styles.menuTitle}>{title}</Text>
-        {!onPress && <Text style={styles.soon}>{soonLabel}</Text>}
+      <Pressable
+        onPress={onPress}
+        disabled={!onPress}
+        onPressIn={() => pressTo(0.97)}
+        onPressOut={() => pressTo(1)}
+      >
+        <Animated.View
+          style={[
+            styles.menuCard,
+            { flexDirection: rowDirection, transform: [{ scale: press }] },
+          ]}
+        >
+          <AppText style={styles.menuTitle}>{title}</AppText>
+          {onPress ? (
+            <AppText latin style={styles.chevron}>
+              {isRTL ? '‹' : '›'}
+            </AppText>
+          ) : (
+            <AppText style={styles.soon}>{soonLabel}</AppText>
+          )}
+        </Animated.View>
       </Pressable>
     </Animated.View>
   );
@@ -56,16 +86,16 @@ export default function HomeScreen({ navigation }: Props) {
   return (
     <ScrollView style={styles.flex} contentContainerStyle={styles.container}>
       {user && (
-        <View style={styles.header}>
-          <Text style={styles.welcome}>
+        <FadeIn style={styles.header}>
+          <AppText style={styles.welcome}>
             {t('welcome')}, {user.fullName}
-          </Text>
-          <Text style={styles.role}>{t(ROLE_LABEL_KEYS[user.role])}</Text>
-        </View>
+          </AppText>
+          <AppText style={styles.role}>{t(ROLE_LABEL_KEYS[user.role])}</AppText>
+        </FadeIn>
       )}
 
       {user?.role === 'admin' && (
-        <Text style={styles.adminNote}>{t('adminWebOnly')}</Text>
+        <AppText style={styles.adminNote}>{t('adminWebOnly')}</AppText>
       )}
 
       {items.map((item, index) => (
@@ -114,7 +144,6 @@ const styles = StyleSheet.create({
   role: { fontSize: 15, fontWeight: '600', color: colors.primary, marginTop: spacing.xs },
   adminNote: { fontSize: 16, color: colors.textSecondary, marginBottom: spacing.md },
   menuCard: {
-    flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     backgroundColor: colors.surface,
@@ -126,6 +155,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   menuTitle: { fontSize: 18, fontWeight: '700', color: colors.textPrimary },
+  chevron: { fontSize: 26, color: colors.textSecondary },
   soon: { fontSize: 13, color: colors.textSecondary },
   logout: { marginTop: spacing.lg },
 });

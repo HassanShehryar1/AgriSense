@@ -1,16 +1,19 @@
 import { useEffect, useRef } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { colors } from '../theme/colors';
 import { radius, spacing } from '../theme/spacing';
+import AppText from './AppText';
 
 type Props = {
   title: string;
   subtitle: string;
   selected: boolean;
   onPress: () => void;
+  // true for the Urdu card, so its text uses the Urdu font
+  urdu?: boolean;
 };
 
-export default function LanguageCard({ title, subtitle, selected, onPress }: Props) {
+export default function LanguageCard({ title, subtitle, selected, onPress, urdu = false }: Props) {
   const progress = useRef(new Animated.Value(selected ? 1 : 0)).current;
   const dot = useRef(new Animated.Value(selected ? 1 : 0)).current;
 
@@ -52,8 +55,12 @@ export default function LanguageCard({ title, subtitle, selected, onPress }: Pro
           <Animated.View style={[styles.dot, { transform: [{ scale: dot }] }]} />
         </Animated.View>
         <View style={styles.texts}>
-          <Text style={styles.title}>{title}</Text>
-          <Text style={styles.subtitle}>{subtitle}</Text>
+          <AppText latin={!urdu} urdu={urdu} style={styles.title}>
+            {title}
+          </AppText>
+          <AppText latin={!urdu} urdu={urdu} style={styles.subtitle}>
+            {subtitle}
+          </AppText>
         </View>
       </Animated.View>
     </Pressable>

@@ -1,8 +1,9 @@
 import { useRef } from 'react';
-import { Animated, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, StyleSheet, TextInput, View } from 'react-native';
 import type { KeyboardTypeOptions } from 'react-native';
 import { colors } from '../theme/colors';
 import { radius, spacing } from '../theme/spacing';
+import AppText from './AppText';
 
 type Props = {
   label: string;
@@ -49,7 +50,7 @@ export default function AppInput({
 
   return (
     <View style={styles.wrapper}>
-      <Text style={[styles.label, align]}>{label}</Text>
+      <AppText style={styles.label}>{label}</AppText>
       <Animated.View
         style={[
           styles.field,
@@ -70,7 +71,7 @@ export default function AppInput({
           onBlur={() => animateTo(0)}
         />
       </Animated.View>
-      {error ? <Text style={[styles.error, align]}>{error}</Text> : null}
+      {error ? <AppText style={styles.error}>{error}</AppText> : null}
     </View>
   );
 }

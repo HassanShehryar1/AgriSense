@@ -1,7 +1,8 @@
 import { useRef } from 'react';
-import { Animated, Pressable, Text, StyleSheet } from 'react-native';
+import { Animated, Pressable, StyleSheet } from 'react-native';
 import { colors } from '../theme/colors';
 import { radius } from '../theme/spacing';
+import AppText from './AppText';
 
 type Props = {
   title: string;
@@ -44,7 +45,7 @@ export default function AppButton({
           { transform: [{ scale }] },
         ]}
       >
-        <Text style={[styles.text, outline && styles.textOutline]}>{title}</Text>
+        <AppText style={[styles.text, outline && styles.textOutline]}>{title}</AppText>
       </Animated.View>
     </Pressable>
   );
@@ -62,6 +63,6 @@ const styles = StyleSheet.create({
   },
   outline: { backgroundColor: colors.surface },
   disabled: { opacity: 0.6 },
-  text: { color: colors.surface, fontSize: 18, fontWeight: '700' },
+  text: { color: colors.surface, fontSize: 18, fontWeight: '700', textAlign: 'center' },
   textOutline: { color: colors.primary },
 });
