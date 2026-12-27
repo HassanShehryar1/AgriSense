@@ -1,5 +1,8 @@
 import { API_BASE_URL, REQUEST_TIMEOUT_MS, USE_FAKE_API } from '../config';
+import type { LocalRecord, RecordKind } from '../storage/localStore';
+import { addWaiting, stockAfter } from '../storage/mergeLocal';
 import { offline } from '../storage/offline';
+import { syncQueue } from '../storage/sync';
 
 // Dairy and inventory records (S2-9 to S2-17).
 
@@ -32,6 +35,7 @@ export type HealthEvent = {
   event_date: string;
   notes: string | null;
   treatment: string | null;
+  waiting?: boolean; // still on this phone (AG-39)
 };
 export type MovementType = 'receive' | 'issue' | 'waste' | 'adjustment';
 
@@ -78,7 +82,7 @@ export type MovementInput = {
   reference_type: 'field' | 'animal' | null;
   reference_id: string | null;
 };
-export type Movement = Omit<MovementInput, 'quantity'> & { id: string; quantity: string; created_at: string };
+export type Movement = Omit<MovementInput, 'quantity'> & { id: string; quantity: string; created_at: string; waiting?: boolean };
 
 export class RecordError extends Error {
   constructor(
@@ -145,10 +149,48 @@ function resource<Row, Input extends object>(path: string) {
 export const shedsApi = resource<Shed, ShedInput>('/dairy/sheds');
 export const groupsApi = resource<AnimalGroup, GroupInput>('/dairy/groups');
 export const animalsApi = resource<Animal, AnimalInput>('/dairy/animals');
-export const stockApi = resource<StockItem, StockInput>('/inventory/items');
+const stockItems = resource<StockItem, StockInput>('/inventory/items');
+export const stockApi = {
+  ...stockItems,
+  /** Quantities include movements that are still on the phone */
+  async list(t: string): Promise<StockItem[]> {
+    const rows = await stockItems.list(t);
+    const local = await syncQueue.listLocal('stock_movement');
+    return rows.map((item) => {
+      if (!local.some((r) => r.parentId === item.id && r.status === 'pending')) return item;
+      const quantity = stockAfter(item.quantity, item.id, local);
+      const low = item.reorder_level !== null && Number(quantity) <= Number(item.reorder_level);
+      return { ...item, quantity, low_stock: low };
+    });
+  },
+};
 
-export const createFeeding = (t: string, body: FeedingInput) => call(t, '/dairy/feeding', 'POST', body);
-export const listHealth = (t: string) => read<HealthEvent[]>(t, '/dairy/health');
-export const createHealth = (t: string, body: HealthInput) => call(t, '/dairy/health', 'POST', body);
-export const createMovement = (t: string, body: MovementInput) => call(t, '/inventory/movements', 'POST', body);
-export const listMovements = (t: string, itemId: string) => read<Movement[]>(t, `/inventory/movements?item_id=${itemId}`);
+/** Saved on the phone first, so it also works without internet (AG-39) */
+async function create(t: string, kind: RecordKind, parentId: string | null, path: string, body: object): Promise<void> {
+  const result = await syncQueue.save(kind, parentId, body);
+  if (result === null) await call(t, path, 'POST', body); // no local storage (web, demo data)
+  else if (result.status === 'rejected') throw errorForStatus(result.code ?? 422);
+}
+
+export const createFeeding = (t: string, body: FeedingInput) =>
+  create(t, 'feeding', body.group_id ?? body.animal_id, '/dairy/feeding', body);
+export async function listHealth(t: string): Promise<HealthEvent[]> {
+  const rows = await read<HealthEvent[]>(t, '/dairy/health');
+  const toRow = (r: LocalRecord): HealthEvent => ({ ...(r.payload as HealthInput), id: r.id, waiting: true });
+  return addWaiting(rows, await syncQueue.listLocal('health'), toRow).sort((a, b) =>
+    b.event_date.localeCompare(a.event_date)
+  );
+}
+export const createHealth = (t: string, body: HealthInput) =>
+  create(t, 'health', body.animal_id, '/dairy/health', body);
+export const createMovement = (t: string, body: MovementInput) =>
+  create(t, 'stock_movement', body.item_id, '/inventory/movements', body);
+export async function listMovements(t: string, itemId: string): Promise<Movement[]> {
+  const rows = await read<Movement[]>(t, `/inventory/movements?item_id=${itemId}`);
+  const local = (await syncQueue.listLocal('stock_movement')).filter((r) => r.parentId === itemId);
+  const toRow = (r: LocalRecord): Movement => {
+    const p = r.payload as MovementInput;
+    return { ...p, quantity: String(p.quantity), id: r.id, created_at: r.createdAt, waiting: true };
+  };
+  return addWaiting(rows, local, toRow).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+}

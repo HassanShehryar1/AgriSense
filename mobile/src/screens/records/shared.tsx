@@ -52,7 +52,7 @@ export function linkOptions<T extends { id: string; archived: boolean }>(
     .map((r) => ({ value: r.id, label: label(r) }));
 }
 
-export const joinDetails = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(' · ');
+export const joinDetails = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' · ');
 
 /** Figma "Add animal" button, bottom right */
 export function AddButton({ title, onPress }: { title: string; onPress: () => void }) {

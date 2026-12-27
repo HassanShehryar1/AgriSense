@@ -15,6 +15,7 @@ import type { RootStackParamList } from '../navigation/types';
 import { animalsApi, groupsApi, listHealth, shedsApi, stockApi } from '../services/sprint2Service';
 import type { Animal } from '../services/sprint2Service';
 import { useSession } from '../session/SessionContext';
+import { useSyncState } from '../storage/sync';
 import { colors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 import { formatDate } from '../utils/date';
@@ -39,6 +40,7 @@ export default function Sprint2RecordsScreen({ navigation, route }: Props) {
   const { session, signOut } = useSession();
   const { t, isUrdu } = useLanguage();
   const token = session?.token;
+  const { version } = useSyncState(); // load again when waiting records were sent
   const canEdit = session?.user.role === 'owner' || session?.user.role === 'supervisor';
   const inventory = route.params?.tab === 'inventory';
 
@@ -80,7 +82,7 @@ export default function Sprint2RecordsScreen({ navigation, route }: Props) {
   useFocusEffect(
     useCallback(() => {
       load();
-    }, [load])
+    }, [load, version])
   );
 
   const { sheds, groups, animals, stock, health } = records;
@@ -210,6 +212,8 @@ export default function Sprint2RecordsScreen({ navigation, route }: Props) {
                         key={h.id}
                         title={h.event_type}
                         details={joinDetails(formatDate(h.event_date, isUrdu), h.treatment, h.notes)}
+                        badge={h.waiting ? `⏳ ${t('waiting')}` : undefined}
+                        tone="warning"
                       />
                     ))}
                   </>

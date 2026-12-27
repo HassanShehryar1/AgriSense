@@ -38,7 +38,7 @@ The login password must be at least 8 characters (backend rule). Sessions last 6
 - `src/session` - login session (secure storage, auto-expiry, logout)
 - `src/services` - API calls (`authService`, `farmService`) and the fake versions
 - `src/navigation/menu.ts` - which role sees which menu item (AG-11)
-- `src/storage` - SQLite database on the phone (AG-38): saved lists, and records waiting to be sent
+- `src/storage` - SQLite database on the phone (AG-38): saved lists, records waiting to be sent, and the sync queue (AG-39)
 - `src/i18n` - English and Urdu texts
 
 ## Known limits
@@ -46,5 +46,5 @@ The login password must be at least 8 characters (backend rule). Sessions last 6
 - The real API connection has not been tested against a live server yet.
 - No refresh token: after 60 minutes the user must log in again.
 - Farm profile and menu texts are English only for now.
-- Offline: lists that were opened before can be read without internet (AG-38). Saving and sending records made offline comes with the sync queue (AG-39).
+- Offline (AG-38, AG-39): lists that were opened before can be read, and crop operations, harvests, feeding, health events and stock movements can be added. They are sent by themselves later. Adding or editing fields, seasons, animals, sheds, groups and stock items still needs internet.
 - The role-to-menu table in `menu.ts` is a proposal and needs team confirmation.

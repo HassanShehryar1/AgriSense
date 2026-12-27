@@ -296,3 +296,47 @@ class PasswordResetConfirm(BaseModel):
     identity: str = Field(min_length=1, max_length=150)
     code: str = Field(pattern=r"^\d{6}$")
     new_password: str = Field(min_length=8, max_length=128)
+
+
+# ---------- Offline sync (AG-39 / OS-02) ----------
+# The same inputs as the normal endpoints, plus the ID that was made on the phone.
+
+class SyncActivityIn(ActivityIn):
+    season_id: uuid.UUID
+    # The farm's units when the record was made. They may have changed before it was sent.
+    area_unit: AreaUnit
+    weight_unit: WeightUnit
+
+
+class SyncFeedingIn(FeedingIn):
+    id: uuid.UUID
+
+
+class SyncHealthEventIn(HealthEventIn):
+    id: uuid.UUID
+
+
+class SyncStockMovementIn(StockMovementIn):
+    id: uuid.UUID
+
+
+class SyncRecordIn(BaseModel):
+    id: uuid.UUID
+    kind: Literal["activity", "feeding", "health", "stock_movement"]
+    data: dict
+
+
+class SyncIn(BaseModel):
+    records: list[SyncRecordIn] = Field(min_length=1, max_length=50)
+
+
+class SyncResult(BaseModel):
+    id: uuid.UUID
+    # synced: saved now or earlier. rejected: never retry. error: try again later.
+    status: Literal["synced", "rejected", "error"]
+    code: int | None = None  # HTTP status the normal endpoint would give, e.g. 409
+    reason: str | None = None
+
+
+class SyncOut(BaseModel):
+    results: list[SyncResult]

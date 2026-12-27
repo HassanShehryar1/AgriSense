@@ -164,11 +164,18 @@ def get_activity(session: Session, farm: Farm, activity_id: uuid.UUID) -> tuple[
 
 
 def create_activity(
-    session: Session, farm: Farm, actor: User, season_id: uuid.UUID, data: dict
+    session: Session,
+    farm: Farm,
+    actor: User,
+    season_id: uuid.UUID,
+    data: dict,
+    activity_id: uuid.UUID | None = None,  # made on the phone (AG-39); normally by the database
 ) -> tuple[CropActivity, Field]:
     season = get_season(session, farm, season_id)
     ensure_season_not_archived(season)  # archived seasons are read-only (FM-05)
     activity = CropActivity(farm_id=farm.id, season_id=season.id, created_by=actor.id)
+    if activity_id is not None:
+        activity.id = activity_id
     _apply(activity, farm, data)
     session.add(activity)
     session.flush()

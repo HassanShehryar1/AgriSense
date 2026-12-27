@@ -12,6 +12,7 @@ import { listFields } from '../services/fieldService';
 import { animalsApi, listMovements } from '../services/sprint2Service';
 import type { Movement } from '../services/sprint2Service';
 import { useSession } from '../session/SessionContext';
+import { useSyncState } from '../storage/sync';
 import { colors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 import { formatDate, toIso } from '../utils/date';
@@ -28,6 +29,7 @@ export default function StockHistoryScreen({ route }: Props) {
   const { session, signOut } = useSession();
   const { t, isUrdu } = useLanguage();
   const token = session?.token;
+  const { version } = useSyncState(); // load again when waiting records were sent
   const [rows, setRows] = useState<Movement[] | null>(null);
   const [names, setNames] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
@@ -52,7 +54,7 @@ export default function StockHistoryScreen({ route }: Props) {
   useFocusEffect(
     useCallback(() => {
       load();
-    }, [load])
+    }, [load, version])
   );
 
   const target = (m: Movement) => {
@@ -82,7 +84,7 @@ export default function StockHistoryScreen({ route }: Props) {
             <RecordCard
               key={m.id}
               title={`${SIGNS[m.movement_type]}${formatQuantity(m.quantity)} ${item.unit}`}
-              details={joinDetails(formatDate(toIso(new Date(m.created_at)), isUrdu), target(m), m.reason)}
+              details={joinDetails(formatDate(toIso(new Date(m.created_at)), isUrdu), target(m), m.reason, m.waiting && `⏳ ${t('waiting')}`)}
               badge={t(m.movement_type)}
               tone={m.movement_type === 'waste' ? 'warning' : m.movement_type === 'adjustment' ? 'muted' : 'good'}
             />

@@ -108,6 +108,7 @@ export default function AddOperationScreen({ navigation, route }: Props) {
         seedRate: rate,
         waterSource: source,
         durationHours: duration,
+        areaUnit,
       });
       navigation.goBack(); // the season screen reloads its timeline
     } catch (e) {

@@ -1,5 +1,8 @@
 import { API_BASE_URL, REQUEST_TIMEOUT_MS, USE_FAKE_API } from '../config';
+import type { LocalRecord } from '../storage/localStore';
+import { addWaiting } from '../storage/mergeLocal';
 import { offline } from '../storage/offline';
+import { syncQueue } from '../storage/sync';
 import type { Activity, ActivityInput, ActivityType, SeasonYield } from '../types/activity';
 
 // AG-22: talks to the crop activities API from AG-21
@@ -140,8 +143,38 @@ let fakeId = 3;
 
 // ---------- API ----------
 
-export const listActivities = (token: string, seasonId: string): Promise<Activity[]> =>
-  offline.read(`activities:${seasonId}`, () => fetchActivities(token, seasonId));
+/** Records of this season that are still on the phone */
+const waitingActivities = async (seasonId: string) =>
+  (await syncQueue.listLocal('activity')).filter((r) => r.parentId === seasonId && r.status === 'pending');
+
+function fromLocal(r: LocalRecord): Activity {
+  const p = r.payload as ReturnType<typeof toBody> & { area_unit: string; weight_unit: string };
+  const value = <T>(key: string) => (p[key] ?? null) as T | null;
+  return {
+    ...blank,
+    id: r.id,
+    seasonId: r.parentId ?? '',
+    type: p.activity_type as ActivityType,
+    date: p.activity_date as string,
+    costPkr: value('cost_pkr'),
+    note: value('note'),
+    seedVariety: value('seed_variety'),
+    seedRate: value('seed_rate'),
+    seedRateUnit: value('seed_rate') === null ? null : `kg/${p.area_unit}`,
+    waterSource: value('water_source'),
+    durationHours: value('duration_hours'),
+    quantity: value('quantity'),
+    quantityUnit: value('quantity') === null ? null : p.weight_unit,
+    moisturePercent: value('moisture_percent'),
+    disposition: value('disposition'),
+    waiting: true,
+  };
+}
+
+export async function listActivities(token: string, seasonId: string): Promise<Activity[]> {
+  const rows = await offline.read(`activities:${seasonId}`, () => fetchActivities(token, seasonId));
+  return addWaiting(rows, await waitingActivities(seasonId), fromLocal).sort((a, b) => a.date.localeCompare(b.date));
+}
 
 async function fetchActivities(token: string, seasonId: string): Promise<Activity[]> {
   if (USE_FAKE_API) {
@@ -155,7 +188,20 @@ async function fetchActivities(token: string, seasonId: string): Promise<Activit
   return ((await res.json()) as ApiActivity[]).map(fromApi);
 }
 
-export async function createActivity(token: string, seasonId: string, input: ActivityInput): Promise<Activity> {
+/** Saved on the phone first, so it also works without internet (AG-39) */
+export async function createActivity(token: string, seasonId: string, input: ActivityInput): Promise<void> {
+  const result = await syncQueue.save('activity', seasonId, {
+    ...toBody(input),
+    season_id: seasonId,
+    area_unit: input.areaUnit ?? 'acre',
+    weight_unit: input.weightUnit ?? 'kg',
+  });
+  if (result === null) await postActivity(token, seasonId, input);
+  else if (result.status === 'rejected') throw errorForStatus(result.code ?? 422);
+}
+
+/** Without local storage: demo data and `expo start --web` */
+async function postActivity(token: string, seasonId: string, input: ActivityInput): Promise<Activity> {
   if (USE_FAKE_API) {
     await wait(400);
     const b = toBody(input);
@@ -192,8 +238,12 @@ export async function createActivity(token: string, seasonId: string, input: Act
   return fromApi((await res.json()) as ApiActivity);
 }
 
-export const getSeasonYield = (token: string, seasonId: string): Promise<SeasonYield> =>
-  offline.read(`yield:${seasonId}`, () => fetchSeasonYield(token, seasonId));
+/** The cost includes records that are still on the phone. The yield is calculated by the server. */
+export async function getSeasonYield(token: string, seasonId: string): Promise<SeasonYield> {
+  const totals = await offline.read(`yield:${seasonId}`, () => fetchSeasonYield(token, seasonId));
+  const waiting = (await waitingActivities(seasonId)).reduce((sum, r) => sum + (fromLocal(r).costPkr ?? 0), 0);
+  return { ...totals, totalCostPkr: totals.totalCostPkr + waiting };
+}
 
 async function fetchSeasonYield(token: string, seasonId: string): Promise<SeasonYield> {
   if (USE_FAKE_API) {

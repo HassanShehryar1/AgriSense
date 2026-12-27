@@ -12,6 +12,7 @@ import { FieldError, getField } from '../services/fieldService';
 import { ActivityError, getSeasonYield, listActivities } from '../services/activityService';
 import { archiveSeason, listSeasons, SeasonError } from '../services/seasonService';
 import { useSession } from '../session/SessionContext';
+import { useSyncState } from '../storage/sync';
 import { colors } from '../theme/colors';
 import { radius, spacing } from '../theme/spacing';
 import type { Activity, SeasonYield } from '../types/activity';
@@ -35,6 +36,7 @@ export default function FieldSeasonScreen({ navigation, route }: Props) {
   const { session, signOut } = useSession();
   const { t, lang, isUrdu, rowDirection } = useLanguage();
   const token = session?.token;
+  const { version } = useSyncState(); // load again when waiting records were sent
   const canEdit = session?.user.role === 'owner' || session?.user.role === 'supervisor';
 
   const signOutRef = useRef(signOut);
@@ -87,7 +89,7 @@ export default function FieldSeasonScreen({ navigation, route }: Props) {
   useFocusEffect(
     useCallback(() => {
       load();
-    }, [load])
+    }, [load, version])
   );
 
   if (loading) {
@@ -223,6 +225,7 @@ export default function FieldSeasonScreen({ navigation, route }: Props) {
                           {planned ? `${t('planned')} · ` : ''}
                           {activityDetail(a, t, isUrdu)}
                         </AppText>
+                        {a.waiting && <AppText style={styles.waiting}>⏳ {t('waiting')}</AppText>}
                       </View>
                     </View>
                   );
@@ -401,6 +404,7 @@ const styles = StyleSheet.create({
   timelineText: { flex: 1, marginHorizontal: spacing.sm },
   timelineGap: { paddingBottom: spacing.md },
   timelineTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary },
+  waiting: { fontSize: 14, fontWeight: '600', color: '#A85A00', marginTop: 2 },
   timelineSub: { fontSize: 14, color: colors.textSecondary, marginTop: 2 },
   addRow: { marginTop: spacing.md, marginHorizontal: -spacing.xs },
   addMain: { flex: 3, marginHorizontal: spacing.xs },
