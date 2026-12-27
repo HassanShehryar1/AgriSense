@@ -1,9 +1,10 @@
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import AppButton from '../components/AppButton';
 import AppInput from '../components/AppInput';
+import AppText from '../components/AppText';
 import ChipRow from '../components/ChipRow';
 import RecordCard from '../components/RecordCard';
 import ScreenTitle from '../components/ScreenTitle';
@@ -86,7 +87,7 @@ export default function Sprint2RecordsScreen({ navigation, route }: Props) {
   const nameOf = (rows: { id: string; name: string }[], id: string | null) => rows.find((r) => r.id === id)?.name;
   const animalDetails = (a: Animal) => joinDetails(a.breed, nameOf(groups, a.group_id), nameOf(sheds, a.shed_id));
   const inView = <T extends { archived: boolean }>(rows: T[]) => rows.filter((r) => r.archived === (view === 'archived'));
-  const nothing = <Text style={styles.empty}>{t('noRecords')}</Text>;
+  const nothing = <AppText style={styles.empty}>{t('noRecords')}</AppText>;
 
   const viewChips = (rows: { archived: boolean }[]) => {
     const archived = rows.filter((r) => r.archived).length;
@@ -131,7 +132,7 @@ export default function Sprint2RecordsScreen({ navigation, route }: Props) {
 
         {error !== '' ? (
           <>
-            <Text style={styles.error}>⚠ {error}</Text>
+            <AppText style={styles.error}>⚠ {error}</AppText>
             <AppButton title={t('tryAgain')} onPress={load} />
           </>
         ) : (
@@ -157,7 +158,7 @@ export default function Sprint2RecordsScreen({ navigation, route }: Props) {
             {tab === 'setup' && (
               <>
                 {viewChips([...sheds, ...groups])}
-                <Text style={styles.heading}>{t('sheds')}</Text>
+                <AppText style={styles.heading}>{t('sheds')}</AppText>
                 {inView(sheds).length === 0 && nothing}
                 {inView(sheds).map((s) => (
                   <RecordCard
@@ -170,7 +171,7 @@ export default function Sprint2RecordsScreen({ navigation, route }: Props) {
                 {canEdit && (
                   <AppButton title={t('addShed')} variant="outline" onPress={() => navigation.navigate('RecordForm', { kind: 'shed' })} />
                 )}
-                <Text style={styles.heading}>{t('groups')}</Text>
+                <AppText style={styles.heading}>{t('groups')}</AppText>
                 {inView(groups).length === 0 && nothing}
                 {inView(groups).map((g) => (
                   <RecordCard
@@ -198,11 +199,11 @@ export default function Sprint2RecordsScreen({ navigation, route }: Props) {
                   placeholder={t('select')}
                 />
                 {!healthAnimal ? (
-                  <Text style={styles.empty}>{t('chooseAnimalFirst')}</Text>
+                  <AppText style={styles.empty}>{t('chooseAnimalFirst')}</AppText>
                 ) : (
                   <>
                     <RecordCard title={healthAnimal.tag_number} details={animalDetails(healthAnimal)} badge={t(STATUS_KEYS[healthAnimal.status])} />
-                    <Text style={styles.heading}>{t('healthEvents')}</Text>
+                    <AppText style={styles.heading}>{t('healthEvents')}</AppText>
                     {healthEvents.length === 0 && nothing}
                     {healthEvents.map((h) => (
                       <RecordCard

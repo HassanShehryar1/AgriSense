@@ -1,9 +1,10 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 import type { StringKey } from '../../i18n/strings';
 import { RecordError } from '../../services/sprint2Service';
 import type { Animal, AnimalGroup, AnimalStatus, HealthEvent, Shed, StockItem } from '../../services/sprint2Service';
 import { colors } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
+import AppText from '../../components/AppText';
 
 export type Records = {
   sheds: Shed[];
@@ -57,7 +58,7 @@ export const joinDetails = (...parts: (string | null | undefined)[]) => parts.fi
 export function AddButton({ title, onPress }: { title: string; onPress: () => void }) {
   return (
     <Pressable style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]} onPress={onPress} accessibilityRole="button">
-      <Text style={styles.fabText}>＋  {title}</Text>
+      <AppText style={styles.fabText}>＋  {title}</AppText>
     </Pressable>
   );
 }

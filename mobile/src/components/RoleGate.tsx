@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useSession } from '../session/SessionContext';
 import { colors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 import type { UserRole } from '../types/auth';
+import AppText from './AppText';
 
 type Props = { roles: UserRole[]; children: ReactNode };
 
@@ -19,8 +20,8 @@ export default function RoleGate({ roles, children }: Props) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>⛔ {t('accessDenied')}</Text>
-      <Text style={styles.body}>{t('accessDeniedBody')}</Text>
+      <AppText style={styles.title}>⛔ {t('accessDenied')}</AppText>
+      <AppText style={styles.body}>{t('accessDeniedBody')}</AppText>
     </View>
   );
 }
@@ -33,7 +34,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     backgroundColor: colors.background,
   },
-  title: { fontSize: 22, fontWeight: '800', color: colors.error },
+  title: { fontSize: 22, fontWeight: '800', color: colors.error, textAlign: 'center' },
   body: {
     fontSize: 16,
     color: colors.textSecondary,

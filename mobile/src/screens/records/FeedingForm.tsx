@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
 import AppButton from '../../components/AppButton';
 import AppInput from '../../components/AppInput';
+import AppText from '../../components/AppText';
 import DateField from '../../components/DateField';
 import OptionPicker from '../../components/OptionPicker';
 import SelectField from '../../components/SelectField';
@@ -93,8 +94,8 @@ export default function FeedingForm({ records }: { records: Records }) {
       <AppInput label={t('feedType')} value={feedType} onChangeText={setFeedType} error={errors.feedType} />
       <AppInput label={t('quantityKg')} value={quantity} onChangeText={setQuantity} keyboardType="decimal-pad" error={errors.quantity} />
       <AppInput label={t('feedingIssue')} value={note} onChangeText={setNote} placeholder={t('optional')} />
-      {saveError ? <Text style={styles.error}>⚠ {saveError}</Text> : null}
-      {saved ? <Text style={styles.saved}>✓ {saved}</Text> : null}
+      {saveError ? <AppText style={styles.error}>⚠ {saveError}</AppText> : null}
+      {saved ? <AppText style={styles.saved}>✓ {saved}</AppText> : null}
       <AppButton title={saving ? t('saving') : t('saveFeeding')} onPress={save} disabled={saving} />
     </>
   );

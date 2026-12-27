@@ -6,12 +6,14 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import AppButton from '../components/AppButton';
 import AppInput from '../components/AppInput';
+import AppText from '../components/AppText';
+import FadeIn from '../components/FadeIn';
 import OptionPicker from '../components/OptionPicker';
+import { useLanguage } from '../i18n/LanguageContext';
 import { FarmError, getFarm, saveFarm } from '../services/farmService';
 import { useSession } from '../session/SessionContext';
 import { colors } from '../theme/colors';
@@ -23,25 +25,23 @@ import {
   WEIGHT_OPTIONS,
 } from '../types/farm';
 import type { FarmProfile } from '../types/farm';
+import { AREA_LABEL_KEYS, MILK_LABEL_KEYS, WEIGHT_LABEL_KEYS } from '../utils/unitLabels';
 
-function messageFor(e: unknown): string {
+type ErrCode = 'NETWORK_ERROR' | 'ACCESS_DENIED' | 'NOT_FOUND' | 'VALIDATION' | 'OTHER';
+
+function codeOf(e: unknown): ErrCode {
   if (e instanceof FarmError) {
-    switch (e.message) {
-      case 'NETWORK_ERROR':
-        return 'Could not connect. Check your internet and try again.';
-      case 'ACCESS_DENIED':
-        return 'Only the farm owner can change the farm profile.';
-      case 'NOT_FOUND':
-        return 'No farm is linked to your account.';
-      case 'VALIDATION':
-        return 'Please check the values and try again.';
-    }
+    if (e.message === 'NETWORK_ERROR') return 'NETWORK_ERROR';
+    if (e.message === 'ACCESS_DENIED') return 'ACCESS_DENIED';
+    if (e.message === 'NOT_FOUND') return 'NOT_FOUND';
+    if (e.message === 'VALIDATION') return 'VALIDATION';
   }
-  return 'Something went wrong. Please try again.';
+  return 'OTHER';
 }
 
 export default function FarmProfileScreen() {
   const { session, signOut } = useSession();
+  const { t } = useLanguage();
   const token = session?.token;
 
   // Keep the latest signOut without re-running the load effect
@@ -50,15 +50,30 @@ export default function FarmProfileScreen() {
 
   const [profile, setProfile] = useState<FarmProfile>(DEFAULT_FARM_PROFILE);
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
+  const [loadError, setLoadError] = useState<ErrCode | ''>('');
   const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState('');
+  const [saveError, setSaveError] = useState<ErrCode | ''>('');
   const [nameError, setNameError] = useState('');
   const [placeError, setPlaceError] = useState('');
 
   const opacity = useRef(new Animated.Value(0)).current;
   const slide = useRef(new Animated.Value(30)).current;
   const banner = useRef(new Animated.Value(0)).current;
+
+  const messageFor = (code: ErrCode): string => {
+    switch (code) {
+      case 'NETWORK_ERROR':
+        return t('farmNetworkError');
+      case 'ACCESS_DENIED':
+        return t('farmAccessDenied');
+      case 'NOT_FOUND':
+        return t('farmNotFound');
+      case 'VALIDATION':
+        return t('checkValues');
+      default:
+        return t('somethingWrong');
+    }
+  };
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -71,7 +86,7 @@ export default function FarmProfileScreen() {
         await signOutRef.current();
         return;
       }
-      setLoadError(messageFor(e));
+      setLoadError(codeOf(e));
     } finally {
       setLoading(false);
     }
@@ -114,15 +129,9 @@ export default function FarmProfileScreen() {
       profile.village.length > 80;
 
     setNameError(
-      nameMissing
-        ? 'Please enter your farm name'
-        : nameTooLong
-        ? 'Farm name must be 120 characters or fewer'
-        : ''
+      nameMissing ? t('enterFarmName') : nameTooLong ? t('farmNameTooLong') : ''
     );
-    setPlaceError(
-      placeTooLong ? 'District, tehsil and village must be 80 characters or fewer' : ''
-    );
+    setPlaceError(placeTooLong ? t('placeTooLong') : '');
     setSaveError('');
     if (nameMissing || nameTooLong || placeTooLong) return;
 
@@ -136,7 +145,7 @@ export default function FarmProfileScreen() {
         await signOutRef.current();
         return;
       }
-      setSaveError(messageFor(e));
+      setSaveError(codeOf(e));
     } finally {
       setSaving(false);
     }
@@ -153,13 +162,26 @@ export default function FarmProfileScreen() {
   if (loadError) {
     return (
       <View style={styles.center}>
-        <Text style={styles.errorText}>⚠ {loadError}</Text>
+        <AppText style={styles.errorText}>⚠ {messageFor(loadError)}</AppText>
         <View style={styles.retry}>
-          <AppButton title="Try again" onPress={load} />
+          <AppButton title={t('tryAgain')} onPress={load} />
         </View>
       </View>
     );
   }
+
+  const areaOptions = AREA_OPTIONS.map((o) => ({
+    value: o.value,
+    label: t(AREA_LABEL_KEYS[o.value]),
+  }));
+  const milkOptions = MILK_OPTIONS.map((o) => ({
+    value: o.value,
+    label: t(MILK_LABEL_KEYS[o.value]),
+  }));
+  const weightOptions = WEIGHT_OPTIONS.map((o) => ({
+    value: o.value,
+    label: t(WEIGHT_LABEL_KEYS[o.value]),
+  }));
 
   return (
     <KeyboardAvoidingView
@@ -173,60 +195,66 @@ export default function FarmProfileScreen() {
         <Animated.View
           style={[styles.card, { opacity, transform: [{ translateY: slide }] }]}
         >
-          <Text style={styles.heading}>Farm profile</Text>
-          <Text style={styles.subtitle}>Tell us about your farm</Text>
+          <AppText style={styles.heading}>{t('farmProfileTitle')}</AppText>
+          <AppText style={styles.subtitle}>{t('farmProfileSubtitle')}</AppText>
 
-          <AppInput
-            label="Farm name"
-            value={profile.name}
-            onChangeText={(t) => update('name', t)}
-            capitalize="words"
-            error={nameError}
-          />
-          <AppInput
-            label="District"
-            value={profile.district}
-            onChangeText={(t) => update('district', t)}
-            capitalize="words"
-          />
-          <AppInput
-            label="Tehsil"
-            value={profile.tehsil}
-            onChangeText={(t) => update('tehsil', t)}
-            capitalize="words"
-          />
-          <AppInput
-            label="Village"
-            value={profile.village}
-            onChangeText={(t) => update('village', t)}
-            capitalize="words"
-            error={placeError}
-          />
+          <FadeIn delay={100}>
+            <AppInput
+              label={t('farmName')}
+              value={profile.name}
+              onChangeText={(v) => update('name', v)}
+              capitalize="words"
+              error={nameError}
+            />
+            <AppInput
+              label={t('district')}
+              value={profile.district}
+              onChangeText={(v) => update('district', v)}
+              capitalize="words"
+            />
+            <AppInput
+              label={t('tehsil')}
+              value={profile.tehsil}
+              onChangeText={(v) => update('tehsil', v)}
+              capitalize="words"
+            />
+            <AppInput
+              label={t('village')}
+              value={profile.village}
+              onChangeText={(v) => update('village', v)}
+              capitalize="words"
+              error={placeError}
+            />
+          </FadeIn>
 
-          <Text style={styles.section}>Preferred units</Text>
-          <OptionPicker
-            label="Land area"
-            options={AREA_OPTIONS}
-            value={profile.areaUnit}
-            onChange={(v) => update('areaUnit', v)}
-          />
-          <OptionPicker
-            label="Milk"
-            options={MILK_OPTIONS}
-            value={profile.milkUnit}
-            onChange={(v) => update('milkUnit', v)}
-          />
-          <OptionPicker
-            label="Weight"
-            options={WEIGHT_OPTIONS}
-            value={profile.weightUnit}
-            onChange={(v) => update('weightUnit', v)}
-          />
+          <FadeIn delay={250}>
+            <AppText style={styles.section}>{t('preferredUnits')}</AppText>
+            <OptionPicker
+              label={t('landArea')}
+              options={areaOptions}
+              value={profile.areaUnit}
+              onChange={(v) => update('areaUnit', v)}
+            />
+            <OptionPicker
+              label={t('milk')}
+              options={milkOptions}
+              value={profile.milkUnit}
+              onChange={(v) => update('milkUnit', v)}
+            />
+            <OptionPicker
+              label={t('weight')}
+              options={weightOptions}
+              value={profile.weightUnit}
+              onChange={(v) => update('weightUnit', v)}
+            />
+          </FadeIn>
 
-          {saveError !== '' && <Text style={styles.saveError}>⚠ {saveError}</Text>}
+          {saveError !== '' && (
+            <AppText style={styles.saveError}>⚠ {messageFor(saveError)}</AppText>
+          )}
 
           <AppButton
-            title={saving ? 'Saving...' : 'Save profile'}
+            title={saving ? t('saving') : t('saveProfile')}
             onPress={handleSave}
             disabled={saving}
           />
@@ -247,7 +275,7 @@ export default function FarmProfileScreen() {
               },
             ]}
           >
-            <Text style={styles.bannerText}>✓ Profile saved</Text>
+            <AppText style={styles.bannerText}>✓ {t('profileSaved')}</AppText>
           </Animated.View>
         </Animated.View>
       </ScrollView>

@@ -1,8 +1,9 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useLanguage } from '../i18n/LanguageContext';
 import { colors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 import AppButton from './AppButton';
+import AppText from './AppText';
 import { BottomSheet } from './SelectField';
 
 // Figma "Archive this season?" sheet: title, explanation, Cancel / confirm.
@@ -21,8 +22,8 @@ export default function ConfirmSheet({ visible, title, body, confirmLabel, busy,
   const { t } = useLanguage();
   return (
     <BottomSheet visible={visible} title={title} onClose={busy ? () => {} : onClose}>
-      <Text style={styles.body}>{body}</Text>
-      {error ? <Text style={styles.error}>⚠ {error}</Text> : null}
+      <AppText style={styles.body}>{body}</AppText>
+      {error ? <AppText style={styles.error}>⚠ {error}</AppText> : null}
       <View style={styles.row}>
         <View style={styles.col}>
           <AppButton title={t('cancel')} variant="outline" onPress={onClose} disabled={busy} />

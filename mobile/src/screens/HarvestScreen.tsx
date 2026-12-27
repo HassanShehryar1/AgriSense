@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import AppButton from '../components/AppButton';
 import AppInput from '../components/AppInput';
+import AppText from '../components/AppText';
 import DateField from '../components/DateField';
 import OptionPicker from '../components/OptionPicker';
 import ScreenTitle from '../components/ScreenTitle';
@@ -45,7 +46,7 @@ function errorKey(e: unknown): StringKey {
 export default function HarvestScreen({ navigation, route }: Props) {
   const { seasonId, context, fieldArea, areaUnit } = route.params;
   const { session, signOut } = useSession();
-  const { t } = useLanguage();
+  const { t, isUrdu, rowDirection } = useLanguage();
   const token = session?.token;
 
   const [date, setDate] = useState(todayIso());
@@ -106,13 +107,13 @@ export default function HarvestScreen({ navigation, route }: Props) {
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScreenTitle titleKey="harvestEntry" />
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <Text style={styles.context}>{context}</Text>
+        <AppText style={styles.context}>{context}</AppText>
 
         <DateField label={t('harvestDate')} value={date} onChange={setDate} />
 
-        <View style={styles.row}>
+        <View style={[styles.row, { flexDirection: rowDirection }]}>
           <View style={styles.quantityCol}>
-            <View style={styles.numRow}>
+            <View style={[styles.numRow, { flexDirection: rowDirection }]}>
               <View style={styles.flex1}>
                 <AppInput
                   label={t('quantity')}
@@ -126,11 +127,11 @@ export default function HarvestScreen({ navigation, route }: Props) {
                   error={quantityError}
                 />
               </View>
-              <Text style={styles.unit}>{weightLabel}</Text>
+              <AppText style={[styles.unit, isUrdu && styles.unitUrdu]}>{weightLabel}</AppText>
             </View>
           </View>
           <View style={styles.moistureCol}>
-            <View style={styles.numRow}>
+            <View style={[styles.numRow, { flexDirection: rowDirection }]}>
               <View style={styles.flex1}>
                 <AppInput
                   label={t('moisture')}
@@ -141,7 +142,7 @@ export default function HarvestScreen({ navigation, route }: Props) {
                   error={moistureError}
                 />
               </View>
-              <Text style={styles.unit}>%</Text>
+              <AppText style={[styles.unit, isUrdu && styles.unitUrdu]}>%</AppText>
             </View>
           </View>
         </View>
@@ -159,17 +160,17 @@ export default function HarvestScreen({ navigation, route }: Props) {
 
         {/* Figma "Yield per acre" card: updates as the quantity is typed */}
         <View style={styles.yieldCard} accessibilityLiveRegion="polite">
-          <Text style={styles.yieldLabel}>
+          <AppText style={styles.yieldLabel}>
             {t('yieldPer')} {areaLabel}
-          </Text>
-          <Text style={styles.yieldValue}>
+          </AppText>
+          <AppText style={styles.yieldValue}>
             {liveYield === null ? '—' : liveYield} {weightLabel}/{areaLabel}
-          </Text>
-          <Text style={styles.yieldHint}>{t('yieldHint')}</Text>
+          </AppText>
+          <AppText style={styles.yieldHint}>{t('yieldHint')}</AppText>
         </View>
 
         <View style={styles.spacer} />
-        {saveError !== '' && <Text style={styles.saveError}>⚠ {saveError}</Text>}
+        {saveError !== '' && <AppText style={styles.saveError}>⚠ {saveError}</AppText>}
         <AppButton title={saving ? t('saving') : t('saveHarvest')} onPress={handleSave} disabled={saving} />
       </ScrollView>
     </KeyboardAvoidingView>
@@ -181,17 +182,18 @@ const styles = StyleSheet.create({
   flex1: { flex: 1 },
   container: { flexGrow: 1, padding: spacing.lg },
   context: { fontSize: 15, color: colors.textSecondary, marginBottom: spacing.md },
-  row: { flexDirection: 'row', marginHorizontal: -spacing.xs },
+  row: { marginHorizontal: -spacing.xs },
   quantityCol: { flex: 1, marginHorizontal: spacing.xs },
   moistureCol: { flex: 1, marginHorizontal: spacing.xs },
-  numRow: { flexDirection: 'row', alignItems: 'flex-start' },
+  numRow: { alignItems: 'flex-start' },
   unit: {
     fontSize: 16,
     fontWeight: '600',
     color: colors.textSecondary,
-    marginLeft: spacing.sm,
+    marginHorizontal: spacing.sm,
     marginTop: 45, // centred on the input box, below its label
   },
+  unitUrdu: { marginTop: 49 }, // the Urdu label above the box is taller
   yieldCard: {
     backgroundColor: colors.surface,
     borderWidth: 1,

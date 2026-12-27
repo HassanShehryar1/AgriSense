@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { useLanguage } from '../i18n/LanguageContext';
 import { colors } from '../theme/colors';
 import { radius, spacing } from '../theme/spacing';
+import AppText from './AppText';
 
 // Figma PID10 card: bold title, grey details, status pill and a › arrow when it opens.
 type Tone = 'good' | 'warning' | 'muted';
@@ -15,24 +17,25 @@ type Props = {
 };
 
 export default function RecordCard({ title, details, badge, tone = 'good', onPress, children }: Props) {
+  const { rowDirection, isRTL } = useLanguage();
   return (
     <View style={styles.card}>
       <Pressable
-        style={({ pressed }) => [styles.row, pressed && onPress && styles.pressed]}
+        style={({ pressed }) => [styles.row, { flexDirection: rowDirection }, pressed && onPress && styles.pressed]}
         onPress={onPress}
         disabled={!onPress}
         accessibilityRole={onPress ? 'button' : undefined}
       >
         <View style={styles.texts}>
-          <Text style={styles.title}>{title}</Text>
-          {details ? <Text style={styles.details}>{details}</Text> : null}
+          <AppText style={styles.title}>{title}</AppText>
+          {details ? <AppText style={styles.details}>{details}</AppText> : null}
         </View>
         {badge ? (
           <View style={[styles.badge, { backgroundColor: TONES[tone].bg }]}>
-            <Text style={[styles.badgeText, { color: TONES[tone].text }]}>{badge}</Text>
+            <AppText style={[styles.badgeText, { color: TONES[tone].text }]}>{badge}</AppText>
           </View>
         ) : null}
-        {onPress ? <Text style={styles.chevron}>›</Text> : null}
+        {onPress ? <AppText latin style={styles.chevron}>{isRTL ? '‹' : '›'}</AppText> : null}
       </Pressable>
       {children}
     </View>
@@ -54,12 +57,12 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
     overflow: 'hidden',
   },
-  row: { flexDirection: 'row', alignItems: 'center', minHeight: 72, padding: spacing.md },
+  row: { gap: spacing.sm, alignItems: 'center', minHeight: 72, padding: spacing.md },
   pressed: { backgroundColor: colors.selected },
   texts: { flex: 1 },
   title: { fontSize: 18, fontWeight: '700', color: colors.textPrimary },
   details: { fontSize: 15, color: colors.textSecondary, marginTop: spacing.xs },
-  badge: { borderRadius: 999, paddingHorizontal: spacing.sm + 2, paddingVertical: spacing.xs, marginLeft: spacing.sm },
+  badge: { borderRadius: 999, paddingHorizontal: spacing.sm + 2, paddingVertical: spacing.xs },
   badgeText: { fontSize: 14, fontWeight: '700' },
-  chevron: { fontSize: 26, color: colors.textSecondary, marginLeft: spacing.sm },
+  chevron: { fontSize: 26, color: colors.textSecondary },
 });

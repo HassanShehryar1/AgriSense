@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useLanguage } from '../i18n/LanguageContext';
 import { colors } from '../theme/colors';
 import { radius, spacing } from '../theme/spacing';
 import { formatDate, fromIso, monthName, toIso } from '../utils/date';
 import AppButton from './AppButton';
+import AppText from './AppText';
 import { BottomSheet, SelectBox } from './SelectField';
 
 // Date box in the Figma style; opens a simple month calendar.
@@ -50,26 +51,26 @@ export default function DateField({ label, value, onChange, error, placeholder, 
       <BottomSheet visible={open} title={label} onClose={() => setOpen(false)}>
         <View style={styles.monthRow}>
           <Pressable style={styles.arrow} onPress={() => shift(-12)} accessibilityLabel="Previous year">
-            <Text style={styles.arrowText}>«</Text>
+            <AppText latin style={styles.arrowText}>«</AppText>
           </Pressable>
           <Pressable style={styles.arrow} onPress={() => shift(-1)} accessibilityLabel="Previous month">
-            <Text style={styles.arrowText}>‹</Text>
+            <AppText latin style={styles.arrowText}>‹</AppText>
           </Pressable>
-          <Text style={styles.monthTitle}>
+          <AppText style={styles.monthTitle}>
             {monthName(month.getMonth(), isUrdu)} {month.getFullYear()}
-          </Text>
+          </AppText>
           <Pressable style={styles.arrow} onPress={() => shift(1)} accessibilityLabel="Next month">
-            <Text style={styles.arrowText}>›</Text>
+            <AppText latin style={styles.arrowText}>›</AppText>
           </Pressable>
           <Pressable style={styles.arrow} onPress={() => shift(12)} accessibilityLabel="Next year">
-            <Text style={styles.arrowText}>»</Text>
+            <AppText latin style={styles.arrowText}>»</AppText>
           </Pressable>
         </View>
         <View style={styles.grid}>
           {(isUrdu ? WEEKDAYS_UR : WEEKDAYS_EN).map((d) => (
-            <Text key={d} style={styles.weekday}>
+            <AppText key={d} style={styles.weekday}>
               {d}
-            </Text>
+            </AppText>
           ))}
           {cells.map((day, i) => {
             if (day === null) return <View key={`b${i}`} style={styles.cell} />;
@@ -89,7 +90,7 @@ export default function DateField({ label, value, onChange, error, placeholder, 
                 accessibilityLabel={formatDate(iso, isUrdu)}
                 accessibilityState={{ selected: isSelected }}
               >
-                <Text style={[styles.dayText, isSelected && styles.dayTextSelected]}>{day}</Text>
+                <AppText latin style={[styles.dayText, isSelected && styles.dayTextSelected]}>{day}</AppText>
               </Pressable>
             );
           })}

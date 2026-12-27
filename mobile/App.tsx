@@ -3,6 +3,11 @@ import { ActivityIndicator, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useFonts } from 'expo-font';
+import {
+  NotoNastaliqUrdu_400Regular,
+  NotoNastaliqUrdu_700Bold,
+} from '@expo-google-fonts/noto-nastaliq-urdu';
 import RoleGate from './src/components/RoleGate';
 import { LanguageProvider, useLanguage } from './src/i18n/LanguageContext';
 import type { RootStackParamList } from './src/navigation/types';
@@ -104,14 +109,18 @@ const plainHeader = {
 
 function RootNavigator() {
   const { session, loading } = useSession();
-  const { setLang } = useLanguage();
+  const { setAccountLang, t } = useLanguage();
+  const [fontsLoaded, fontError] = useFonts({
+    NotoNastaliqUrdu_400Regular,
+    NotoNastaliqUrdu_700Bold,
+  });
 
-  // Use the language saved on the user's account after login / app start
+  // The account's language is used only if the user has not picked one on this phone
   useEffect(() => {
-    if (session) setLang(session.user.preferredLanguage);
-  }, [session, setLang]);
+    if (session) setAccountLang(session.user.preferredLanguage);
+  }, [session, setAccountLang]);
 
-  if (loading) {
+  if (loading || (!fontsLoaded && !fontError)) {
     return (
       <View
         style={{
@@ -140,7 +149,7 @@ function RootNavigator() {
             <Stack.Screen
               name="FarmProfile"
               component={GuardedFarmProfile}
-              options={{ title: 'Farm Profile' }}
+              options={{ title: t('farmProfileTitle') }}
             />
             <Stack.Screen name="Fields" component={GuardedFields} options={plainHeader} />
             <Stack.Screen name="FieldForm" component={GuardedFieldForm} options={plainHeader} />

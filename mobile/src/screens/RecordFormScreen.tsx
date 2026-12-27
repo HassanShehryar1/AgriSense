@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import AppButton from '../components/AppButton';
 import AppInput from '../components/AppInput';
+import AppText from '../components/AppText';
 import ConfirmSheet from '../components/ConfirmSheet';
 import DateField from '../components/DateField';
 import OptionPicker from '../components/OptionPicker';
@@ -98,15 +99,15 @@ function FormPage(props: {
         {archive?.archived ? (
           // Archived records cannot be changed, only restored
           <>
-            <Text style={styles.context}>{t('alreadyArchived')}</Text>
-            {error ? <Text style={styles.error}>⚠ {error}</Text> : null}
+            <AppText style={styles.context}>{t('alreadyArchived')}</AppText>
+            {error ? <AppText style={styles.error}>⚠ {error}</AppText> : null}
             <AppButton title={t(busy ? 'restoring' : 'restore')} onPress={() => run((token) => archive.run(token, false))} disabled={busy} />
           </>
         ) : (
           <>
             {props.children(errors)}
             <View style={styles.spacer} />
-            {error && !confirming ? <Text style={styles.error}>⚠ {error}</Text> : null}
+            {error && !confirming ? <AppText style={styles.error}>⚠ {error}</AppText> : null}
             <AppButton title={t(busy && !confirming ? 'saving' : props.saveKey ?? 'saveChanges')} onPress={save} disabled={busy} />
             {archive && (
               <View style={styles.archive}>
@@ -382,9 +383,9 @@ function MovementForm({ item, done }: { item: StockItem; done: () => void }) {
     >
       {(errors) => (
         <>
-          <Text style={styles.context}>
+          <AppText style={styles.context}>
             {t('inStock')}: {formatQuantity(item.quantity)} {item.unit}
-          </Text>
+          </AppText>
           <OptionPicker
             label={t('operationType')}
             options={[

@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { useLanguage } from '../i18n/LanguageContext';
 import { colors } from '../theme/colors';
 import { radius, spacing } from '../theme/spacing';
+import AppText from './AppText';
 
 // Figma "select" box: label, white box with the value and a › arrow.
 // Tapping it opens `children` (a list or calendar) in a bottom sheet.
@@ -16,21 +18,22 @@ type BoxProps = {
 };
 
 export function SelectBox({ label, value, placeholder, error, onPress }: BoxProps) {
+  const { rowDirection, isRTL } = useLanguage();
   return (
     <View style={styles.wrapper}>
-      <Text style={styles.label}>{label}</Text>
+      <AppText style={styles.label}>{label}</AppText>
       <Pressable
-        style={[styles.box, error ? styles.boxError : null]}
+        style={[styles.box, { flexDirection: rowDirection }, error ? styles.boxError : null]}
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${value || placeholder || ''}`}
       >
-        <Text style={[styles.value, !value && styles.placeholder]} numberOfLines={1}>
+        <AppText style={[styles.value, !value && styles.placeholder]} numberOfLines={1}>
           {value || placeholder}
-        </Text>
-        <Text style={styles.chevron}>›</Text>
+        </AppText>
+        <AppText latin style={styles.chevron}>{isRTL ? '‹' : '›'}</AppText>
       </Pressable>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <AppText style={styles.error}>{error}</AppText> : null}
     </View>
   );
 }
@@ -51,7 +54,7 @@ export function BottomSheet({
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close" />
       <View style={styles.sheet}>
         <View style={styles.handle} />
-        <Text style={styles.sheetTitle}>{title}</Text>
+        <AppText style={styles.sheetTitle}>{title}</AppText>
         {children}
       </View>
     </Modal>
@@ -70,6 +73,7 @@ type SelectProps = {
 };
 
 export default function SelectField({ label, value, options, onChange, placeholder, error }: SelectProps) {
+  const { rowDirection } = useLanguage();
   const [open, setOpen] = useState(false);
   const selected = options.find((o) => o.value === value);
 
@@ -91,7 +95,7 @@ export default function SelectField({ label, value, options, onChange, placehold
             const isSelected = item.value === value;
             return (
               <Pressable
-                style={[styles.row, isSelected && styles.rowSelected]}
+                style={[styles.row, { flexDirection: rowDirection }, isSelected && styles.rowSelected]}
                 onPress={() => {
                   onChange(item.value);
                   setOpen(false);
@@ -99,10 +103,10 @@ export default function SelectField({ label, value, options, onChange, placehold
                 accessibilityRole="button"
                 accessibilityState={{ selected: isSelected }}
               >
-                <Text style={[styles.rowText, isSelected && styles.rowTextSelected]}>
+                <AppText style={[styles.rowText, isSelected && styles.rowTextSelected]}>
                   {item.label}
-                </Text>
-                {isSelected && <Text style={styles.tick}>✓</Text>}
+                </AppText>
+                {isSelected && <AppText latin style={styles.tick}>✓</AppText>}
               </Pressable>
             );
           }}
@@ -121,7 +125,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   box: {
-    flexDirection: 'row',
+    gap: spacing.sm,
     alignItems: 'center',
     backgroundColor: colors.surface,
     borderWidth: 1,
@@ -133,7 +137,7 @@ const styles = StyleSheet.create({
   boxError: { borderColor: colors.error },
   value: { flex: 1, fontSize: 17, color: colors.textPrimary },
   placeholder: { color: '#9AA09B' },
-  chevron: { fontSize: 26, color: colors.textSecondary, marginLeft: spacing.sm },
+  chevron: { fontSize: 26, color: colors.textSecondary },
   error: { color: colors.error, fontSize: 13, marginTop: spacing.xs },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' },
   sheet: {
@@ -161,7 +165,7 @@ const styles = StyleSheet.create({
   },
   list: { flexGrow: 0 },
   row: {
-    flexDirection: 'row',
+    gap: spacing.sm,
     alignItems: 'center',
     minHeight: 52,
     paddingHorizontal: spacing.md,

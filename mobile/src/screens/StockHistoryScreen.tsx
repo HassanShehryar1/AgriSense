@@ -1,8 +1,9 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import AppButton from '../components/AppButton';
+import AppText from '../components/AppText';
 import RecordCard from '../components/RecordCard';
 import ScreenTitle from '../components/ScreenTitle';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -64,18 +65,18 @@ export default function StockHistoryScreen({ route }: Props) {
     <>
       <ScreenTitle titleKey="stockHistory" />
       <ScrollView style={styles.flex} contentContainerStyle={styles.container}>
-        <Text style={styles.context}>
+        <AppText style={styles.context}>
           {item.name} · {t('inStock')}: {formatQuantity(item.quantity)} {item.unit}
-        </Text>
+        </AppText>
         {error !== '' ? (
           <>
-            <Text style={styles.error}>⚠ {error}</Text>
+            <AppText style={styles.error}>⚠ {error}</AppText>
             <AppButton title={t('tryAgain')} onPress={load} />
           </>
         ) : rows === null ? (
           <ActivityIndicator size="large" color={colors.primary} />
         ) : rows.length === 0 ? (
-          <Text style={styles.context}>{t('noRecords')}</Text>
+          <AppText style={styles.context}>{t('noRecords')}</AppText>
         ) : (
           rows.map((m) => (
             <RecordCard

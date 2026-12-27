@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import AppButton from '../components/AppButton';
 import AppInput from '../components/AppInput';
+import AppText from '../components/AppText';
 import DateField from '../components/DateField';
 import OptionPicker from '../components/OptionPicker';
 import ScreenTitle from '../components/ScreenTitle';
@@ -124,7 +125,7 @@ export default function AddOperationScreen({ navigation, route }: Props) {
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScreenTitle titleKey="addOperation" />
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <Text style={styles.context}>{context}</Text>
+        <AppText style={styles.context}>{context}</AppText>
 
         <OptionPicker
           label={t('operationType')}
@@ -165,7 +166,7 @@ export default function AddOperationScreen({ navigation, route }: Props) {
                   label={t('seedRate')}
                   value={seedRate}
                   onChange={setSeedRate}
-                  unit={`kg/${t(AREA_UNIT_ONE_KEYS[areaUnit])}`}
+                  unit={`${t('unitKg')}/${t(AREA_UNIT_ONE_KEYS[areaUnit])}`}
                   placeholder={t('optional')}
                   error={errors.seedRate}
                 />
@@ -199,7 +200,7 @@ export default function AddOperationScreen({ navigation, route }: Props) {
           label={t('cost')}
           value={cost}
           onChange={setCost}
-          unit="PKR"
+          unit={t('currencyRs')}
           placeholder="0"
           error={errors.cost}
         />
@@ -213,7 +214,7 @@ export default function AddOperationScreen({ navigation, route }: Props) {
         />
 
         <View style={styles.spacer} />
-        {saveError !== '' && <Text style={styles.saveError}>⚠ {saveError}</Text>}
+        {saveError !== '' && <AppText style={styles.saveError}>⚠ {saveError}</AppText>}
         <AppButton title={saving ? t('saving') : t('saveOperation')} onPress={handleSave} disabled={saving} />
       </ScrollView>
     </KeyboardAvoidingView>
@@ -229,8 +230,9 @@ function NumberWithUnit(props: {
   placeholder?: string;
   error?: string;
 }) {
+  const { isUrdu, rowDirection } = useLanguage();
   return (
-    <View style={styles.numRow}>
+    <View style={[styles.numRow, { flexDirection: rowDirection }]}>
       <View style={styles.numInput}>
         <AppInput
           label={props.label}
@@ -241,7 +243,7 @@ function NumberWithUnit(props: {
           error={props.error}
         />
       </View>
-      <Text style={styles.unit}>{props.unit}</Text>
+      <AppText style={[styles.unit, isUrdu && styles.unitUrdu]}>{props.unit}</AppText>
     </View>
   );
 }
@@ -250,15 +252,16 @@ const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: colors.background },
   container: { flexGrow: 1, padding: spacing.lg },
   context: { fontSize: 15, color: colors.textSecondary, marginBottom: spacing.md },
-  numRow: { flexDirection: 'row', alignItems: 'flex-start' },
+  numRow: { alignItems: 'flex-start' },
   numInput: { width: '50%' },
   unit: {
     fontSize: 17,
     fontWeight: '600',
     color: colors.textSecondary,
-    marginLeft: spacing.md,
+    marginHorizontal: spacing.md,
     marginTop: 45, // centred on the input box, below its label
   },
+  unitUrdu: { marginTop: 49 }, // the Urdu label above the box is taller
   spacer: { flex: 1, minHeight: spacing.xl },
   saveError: { fontSize: 15, fontWeight: '600', color: colors.error, marginBottom: spacing.md },
 });

@@ -5,12 +5,12 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import AppButton from '../components/AppButton';
 import AppInput from '../components/AppInput';
+import AppText from '../components/AppText';
 import ConfirmSheet from '../components/ConfirmSheet';
 import ScreenTitle from '../components/ScreenTitle';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -54,7 +54,7 @@ export default function FieldFormScreen({ navigation, route }: Props) {
   const fieldId = route.params?.fieldId;
   const isEdit = Boolean(fieldId);
   const { session, signOut } = useSession();
-  const { t } = useLanguage();
+  const { t, isUrdu, rowDirection } = useLanguage();
   const token = session?.token;
 
   const signOutRef = useRef(signOut);
@@ -171,7 +171,7 @@ export default function FieldFormScreen({ navigation, route }: Props) {
   if (loadError) {
     return (
       <View style={styles.center}>
-        <Text style={styles.errorText}>⚠ {loadError}</Text>
+        <AppText style={styles.errorText}>⚠ {loadError}</AppText>
         <View style={styles.retry}>
           <AppButton title={t('tryAgain')} onPress={load} />
         </View>
@@ -196,7 +196,7 @@ export default function FieldFormScreen({ navigation, route }: Props) {
           error={nameError}
         />
 
-        <View style={styles.areaRow}>
+        <View style={[styles.areaRow, { flexDirection: rowDirection }]}>
           <View style={styles.areaInput}>
             <AppInput
               label={t('area')}
@@ -207,13 +207,13 @@ export default function FieldFormScreen({ navigation, route }: Props) {
               error={areaError}
             />
           </View>
-          <Text style={styles.unit}>{t(AREA_UNIT_KEYS[unit])}</Text>
+          <AppText style={[styles.unit, isUrdu && styles.unitUrdu]}>{t(AREA_UNIT_KEYS[unit])}</AppText>
         </View>
-        <Text style={styles.hint}>{t('unitFromProfile')}</Text>
+        <AppText style={styles.hint}>{t('unitFromProfile')}</AppText>
 
         {isEdit && (
           <View style={styles.notice}>
-            <Text style={styles.noticeText}>{t('archiveFieldNotice')}</Text>
+            <AppText style={styles.noticeText}>{t('archiveFieldNotice')}</AppText>
           </View>
         )}
 
@@ -233,7 +233,7 @@ export default function FieldFormScreen({ navigation, route }: Props) {
           </View>
         )}
 
-        {saveError !== '' && <Text style={styles.saveError}>⚠ {saveError}</Text>}
+        {saveError !== '' && <AppText style={styles.saveError}>⚠ {saveError}</AppText>}
         <AppButton
           title={saving ? t('saving') : t(isEdit ? 'saveChanges' : 'saveField')}
           onPress={handleSave}
@@ -267,15 +267,16 @@ const styles = StyleSheet.create({
   errorText: { fontSize: 16, fontWeight: '600', color: colors.error, textAlign: 'center' },
   retry: { width: '100%', marginTop: spacing.lg },
   container: { flexGrow: 1, padding: spacing.lg },
-  areaRow: { flexDirection: 'row', alignItems: 'flex-start' },
+  areaRow: { alignItems: 'flex-start' },
   areaInput: { width: '45%' },
   unit: {
     fontSize: 17,
     fontWeight: '600',
     color: colors.textSecondary,
-    marginLeft: spacing.md,
+    marginHorizontal: spacing.md,
     marginTop: 45, // centred on the input box, below its label
   },
+  unitUrdu: { marginTop: 49 }, // the Urdu label above the box is taller
   hint: { fontSize: 14, color: colors.textSecondary, marginTop: -spacing.sm },
   notice: {
     backgroundColor: '#FCEFD8', // Field Ledger amber notice, as in Figma

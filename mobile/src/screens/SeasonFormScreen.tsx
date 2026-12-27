@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import AppButton from '../components/AppButton';
 import AppInput from '../components/AppInput';
+import AppText from '../components/AppText';
 import DateField from '../components/DateField';
 import OptionPicker from '../components/OptionPicker';
 import ScreenTitle from '../components/ScreenTitle';
@@ -113,7 +114,7 @@ export default function SeasonFormScreen({ navigation, route }: Props) {
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScreenTitle titleKey="newSeason" />
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <Text style={styles.context}>{fieldLabel}</Text>
+        <AppText style={styles.context}>{fieldLabel}</AppText>
 
         <OptionPicker
           label={t('season')}
@@ -173,7 +174,7 @@ export default function SeasonFormScreen({ navigation, route }: Props) {
         </View>
 
         <View style={styles.spacer} />
-        {saveError !== '' && <Text style={styles.saveError}>⚠ {saveError}</Text>}
+        {saveError !== '' && <AppText style={styles.saveError}>⚠ {saveError}</AppText>}
         <AppButton title={saving ? t('saving') : t('createSeason')} onPress={handleSave} disabled={saving} />
       </ScrollView>
     </KeyboardAvoidingView>
