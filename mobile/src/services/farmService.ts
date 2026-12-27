@@ -1,4 +1,5 @@
 import { API_BASE_URL, REQUEST_TIMEOUT_MS, USE_FAKE_API } from '../config';
+import { offline } from '../storage/offline';
 import { DEFAULT_FARM_PROFILE } from '../types/farm';
 import type { AreaUnit, FarmProfile, MilkUnit, WeightUnit } from '../types/farm';
 
@@ -69,7 +70,10 @@ let fakeFarm: FarmProfile = {
   district: 'Lahore',
 };
 
-export async function getFarm(token: string): Promise<FarmProfile> {
+export const getFarm = (token: string): Promise<FarmProfile> =>
+  offline.read('farm', () => fetchFarm(token));
+
+async function fetchFarm(token: string): Promise<FarmProfile> {
   if (USE_FAKE_API) {
     await wait(400);
     return { ...fakeFarm };

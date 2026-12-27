@@ -1,4 +1,5 @@
 import { API_BASE_URL, REQUEST_TIMEOUT_MS, USE_FAKE_API } from '../config';
+import { offline } from '../storage/offline';
 import type { AreaUnit } from '../types/farm';
 import type { Field, FieldInput } from '../types/field';
 import { getFarm } from './farmService';
@@ -136,7 +137,10 @@ async function fakeSave(token: string, input: FieldInput, id?: string): Promise<
 
 // ---------- API ----------
 
-export async function listFields(token: string): Promise<Field[]> {
+export const listFields = (token: string): Promise<Field[]> =>
+  offline.read('fields', () => fetchFields(token));
+
+async function fetchFields(token: string): Promise<Field[]> {
   if (USE_FAKE_API) {
     await wait(400);
     const sorted = [...fakeFields].sort((a, b) => a.name.localeCompare(b.name));
@@ -147,7 +151,10 @@ export async function listFields(token: string): Promise<Field[]> {
   return ((await res.json()) as ApiField[]).map(fromApi);
 }
 
-export async function getField(token: string, id: string): Promise<Field> {
+export const getField = (token: string, id: string): Promise<Field> =>
+  offline.read(`field:${id}`, () => fetchField(token, id));
+
+async function fetchField(token: string, id: string): Promise<Field> {
   if (USE_FAKE_API) {
     await wait(300);
     const field = fakeFields.find((f) => f.id === id);

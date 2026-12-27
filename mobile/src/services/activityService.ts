@@ -1,4 +1,5 @@
 import { API_BASE_URL, REQUEST_TIMEOUT_MS, USE_FAKE_API } from '../config';
+import { offline } from '../storage/offline';
 import type { Activity, ActivityInput, ActivityType, SeasonYield } from '../types/activity';
 
 // AG-22: talks to the crop activities API from AG-21
@@ -139,7 +140,10 @@ let fakeId = 3;
 
 // ---------- API ----------
 
-export async function listActivities(token: string, seasonId: string): Promise<Activity[]> {
+export const listActivities = (token: string, seasonId: string): Promise<Activity[]> =>
+  offline.read(`activities:${seasonId}`, () => fetchActivities(token, seasonId));
+
+async function fetchActivities(token: string, seasonId: string): Promise<Activity[]> {
   if (USE_FAKE_API) {
     await wait(300);
     return fakeActivities
@@ -188,7 +192,10 @@ export async function createActivity(token: string, seasonId: string, input: Act
   return fromApi((await res.json()) as ApiActivity);
 }
 
-export async function getSeasonYield(token: string, seasonId: string): Promise<SeasonYield> {
+export const getSeasonYield = (token: string, seasonId: string): Promise<SeasonYield> =>
+  offline.read(`yield:${seasonId}`, () => fetchSeasonYield(token, seasonId));
+
+async function fetchSeasonYield(token: string, seasonId: string): Promise<SeasonYield> {
   if (USE_FAKE_API) {
     await wait(200);
     const mine = fakeActivities.filter((a) => a.seasonId === seasonId);
