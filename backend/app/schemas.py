@@ -279,3 +279,20 @@ class StockMovementIn(BaseModel):
 
 class StockMovementOut(StockMovementIn):
     id: uuid.UUID; created_at: datetime; updated_at: datetime
+
+    # ---------- Password reset (AG-36 / AU-06) ----------
+
+class PasswordResetRequest(BaseModel):
+    identity: str = Field(min_length=1, max_length=150, description="Registered email address or phone number")
+
+
+class PasswordResetRequested(BaseModel):
+    message: str
+    # Only filled when DEV_RESET_CODES=true (development and demo). Never in production.
+    dev_code: str | None = None
+
+
+class PasswordResetConfirm(BaseModel):
+    identity: str = Field(min_length=1, max_length=150)
+    code: str = Field(pattern=r"^\d{6}$")
+    new_password: str = Field(min_length=8, max_length=128)

@@ -12,7 +12,7 @@ from app.api.seasons import router as seasons_router  # noqa: E402
 from app.api.users import router as users_router  # noqa: E402
 from app.api.dairy import router as dairy_router  # noqa: E402
 from app.api.inventory import router as inventory_router  # noqa: E402
-
+from app.api.password_reset import router as password_reset_router  # noqa: E402
 app = FastAPI(title="AgriSense API", version="0.1.0")
 
 
@@ -30,3 +30,4 @@ app.include_router(activities_router)
 
 app.include_router(dairy_router)
 app.include_router(inventory_router)
+app.include_router(password_reset_router)
