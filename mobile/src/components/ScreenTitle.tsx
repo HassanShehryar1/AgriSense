@@ -7,6 +7,7 @@ import { colors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 import AppText from './AppText';
 import OfflineNotice from './OfflineNotice';
+import SyncNotice from './SyncNotice';
 
 // Figma "Field Ledger" header: big title in the current language,
 // with the same title in the other language underneath (e.g. "Fields" / "کھیت").
@@ -35,6 +36,7 @@ export default function ScreenTitle({
         {action}
       </View>
       <OfflineNotice />
+      {titleKey !== 'syncTitle' && <SyncNotice />}
     </View>
   );
 }

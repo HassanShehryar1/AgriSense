@@ -7,6 +7,7 @@ import {
   useState,
 } from 'react';
 import type { ReactNode } from 'react';
+import { AppState } from 'react-native';
 import { login as apiLogin, logout as apiLogout } from '../services/authService';
 import {
   clearSession,
@@ -14,6 +15,7 @@ import {
   saveSession,
 } from '../services/sessionStorage';
 import { offline } from '../storage/offline';
+import { syncQueue } from '../storage/sync';
 import type { Session } from '../types/auth';
 
 type SessionContextValue = {
@@ -51,6 +53,23 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setExpired(true);
     }, Math.max(msLeft, 0));
     return () => clearTimeout(timer);
+  }, [session]);
+
+  // Send records made offline while the user is logged in (AG-39)
+  useEffect(() => {
+    if (!session?.user.farmId) return;
+    syncQueue.start({ id: session.user.id, farmId: session.user.farmId, token: session.token });
+    const appState = AppState.addEventListener('change', (next) => {
+      if (next === 'active') syncQueue.wake();
+    });
+    const stopListening = offline.subscribe(() => {
+      if (offline.getOfflineSince() === null) syncQueue.wake(); // the server answers again
+    });
+    return () => {
+      appState.remove();
+      stopListening();
+      syncQueue.stop();
+    };
   }, [session]);
 
   const signIn = useCallback(async (identifier: string, password: string) => {

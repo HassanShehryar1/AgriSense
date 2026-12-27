@@ -4,6 +4,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import AppButton from '../components/AppButton';
 import AppText from '../components/AppText';
 import FadeIn from '../components/FadeIn';
+import SyncNotice from '../components/SyncNotice';
 import LanguageToggle from '../components/LanguageToggle';
 import { useLanguage } from '../i18n/LanguageContext';
 import { menuForRole, ROLE_LABEL_KEYS } from '../navigation/menu';
@@ -88,6 +89,7 @@ export default function HomeScreen({ navigation }: Props) {
     <ScrollView style={styles.flex} contentContainerStyle={styles.container}>
       <View style={styles.toggle}>
         <LanguageToggle />
+        <SyncNotice />
       </View>
       {user && (
         <FadeIn style={styles.header}>

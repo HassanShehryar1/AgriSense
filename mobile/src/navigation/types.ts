@@ -6,6 +6,7 @@ export type RootStackParamList = {
   Login: { passwordChanged?: boolean } | undefined;
   ForgotPassword: { identity?: string } | undefined;
   Home: undefined;
+  Sync: undefined;
   FarmProfile: undefined;
   Fields: undefined;
   FieldForm: { fieldId?: string };

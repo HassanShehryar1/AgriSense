@@ -36,6 +36,11 @@ const MIGRATIONS = [
     PRIMARY KEY (user_id, key)
   );
   `,
+  `
+  -- AG-39: why the server did not accept a record
+  ALTER TABLE local_records ADD COLUMN reject_code INTEGER;
+  ALTER TABLE local_records ADD COLUMN reject_reason TEXT;
+  `,
 ];
 
 /** Creates or upgrades the tables. Safe to run at every start. */
@@ -51,7 +56,7 @@ export async function migrate(db: Db): Promise<void> {
 }
 
 export type RecordKind = 'activity' | 'feeding' | 'health' | 'stock_movement';
-export type RecordStatus = 'pending' | 'synced' | 'rejected';
+export type RecordStatus = 'pending' | 'rejected';
 export type LocalRecord<T = unknown> = {
   id: string;
   userId: string;
@@ -61,6 +66,9 @@ export type LocalRecord<T = unknown> = {
   payload: T;
   status: RecordStatus;
   createdAt: string;
+  // Only for rejected records: HTTP status (e.g. 409) and the server's explanation
+  rejectCode: number | null;
+  rejectReason: string | null;
 };
 export type NewRecord = Pick<LocalRecord, 'userId' | 'farmId' | 'kind' | 'parentId'> & { payload: object };
 
@@ -73,6 +81,8 @@ type RecordRow = {
   payload: string;
   status: RecordStatus;
   created_at: string;
+  reject_code: number | null;
+  reject_reason: string | null;
 };
 
 const fromRow = (r: RecordRow): LocalRecord => ({
@@ -84,6 +94,8 @@ const fromRow = (r: RecordRow): LocalRecord => ({
   payload: JSON.parse(r.payload),
   status: r.status,
   createdAt: r.created_at,
+  rejectCode: r.reject_code,
+  rejectReason: r.reject_reason,
 });
 
 export type LocalStore = ReturnType<typeof createLocalStore>;
@@ -94,7 +106,14 @@ export function createLocalStore(db: Db, newId: () => string, now: () => Date = 
 
     /** Saves a record with a new ID. It is on the phone once this returns. */
     async addRecord(input: NewRecord): Promise<LocalRecord> {
-      const record: LocalRecord = { ...input, id: newId(), status: 'pending', createdAt: now().toISOString() };
+      const record: LocalRecord = {
+        ...input,
+        id: newId(),
+        status: 'pending',
+        createdAt: now().toISOString(),
+        rejectCode: null,
+        rejectReason: null,
+      };
       await db.runAsync(
         `INSERT INTO local_records (id, user_id, farm_id, kind, parent_id, payload, status, created_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -121,8 +140,29 @@ export function createLocalStore(db: Db, newId: () => string, now: () => Date = 
       return rows.map(fromRow);
     },
 
-    async setStatus(id: string, status: RecordStatus): Promise<void> {
-      await db.runAsync('UPDATE local_records SET status = ? WHERE id = ?', [status, id]);
+    async getRecord(id: string): Promise<LocalRecord | null> {
+      const row = await db.getFirstAsync<RecordRow>('SELECT * FROM local_records WHERE id = ?', [id]);
+      return row ? fromRow(row) : null;
+    },
+
+    /** The server will never accept this record as it is. The user decides what happens to it. */
+    async rejectRecord(id: string, code: number | null, reason: string | null): Promise<void> {
+      await db.runAsync(
+        "UPDATE local_records SET status = 'rejected', reject_code = ?, reject_reason = ? WHERE id = ?",
+        [code, reason, id]
+      );
+    },
+
+    async retryRecord(id: string): Promise<void> {
+      await db.runAsync(
+        "UPDATE local_records SET status = 'pending', reject_code = NULL, reject_reason = NULL WHERE id = ?",
+        [id]
+      );
+    },
+
+    /** Only when the server has the record, or when the user deletes it */
+    async deleteRecord(id: string): Promise<void> {
+      await db.runAsync('DELETE FROM local_records WHERE id = ?', [id]);
     },
 
     // ---------- Saved server answers ----------

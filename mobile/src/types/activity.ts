@@ -1,5 +1,7 @@
 // Crop work recorded in a season (AG-21 API). Dates are 'YYYY-MM-DD'.
 // Values are in the farm's units (seed rate per farm area unit, harvest in farm weight unit).
+import type { AreaUnit, WeightUnit } from './farm';
+
 export type ActivityType = 'land_preparation' | 'sowing' | 'irrigation' | 'harvest';
 export type WaterSource = 'canal' | 'tubewell' | 'other';
 export type Disposition = 'sold' | 'stored' | 'both';
@@ -22,6 +24,7 @@ export type Activity = {
   disposition: Disposition | null;
   yieldPerArea: number | null;
   yieldUnit: string | null;
+  waiting?: boolean; // still on this phone (AG-39)
 };
 
 export type ActivityInput = {
@@ -36,6 +39,10 @@ export type ActivityInput = {
   quantity?: number | null;
   moisturePercent?: number | null;
   disposition?: Disposition | null;
+  // The units shown on the form. They are saved with the record, because the farm's
+  // units can change before a record made offline is sent.
+  areaUnit?: AreaUnit;
+  weightUnit?: WeightUnit;
 };
 
 export type SeasonYield = {

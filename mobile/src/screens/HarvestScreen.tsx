@@ -90,6 +90,7 @@ export default function HarvestScreen({ navigation, route }: Props) {
         quantity: q,
         moisturePercent: m,
         disposition,
+        weightUnit,
       });
       navigation.goBack(); // the season screen reloads its timeline and yield
     } catch (e) {

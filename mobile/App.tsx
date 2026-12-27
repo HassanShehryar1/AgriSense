@@ -25,6 +25,7 @@ import Sprint2RecordsScreen from './src/screens/Sprint2RecordsScreen';
 import HomeScreen from './src/screens/HomeScreen';
 import LanguageScreen from './src/screens/LanguageScreen';
 import LoginScreen from './src/screens/LoginScreen';
+import SyncScreen from './src/screens/SyncScreen';
 import { SessionProvider, useSession } from './src/session/SessionContext';
 import { colors } from './src/theme/colors';
 
@@ -152,6 +153,7 @@ function RootNavigator() {
               component={GuardedFarmProfile}
               options={{ title: t('farmProfileTitle') }}
             />
+            <Stack.Screen name="Sync" component={SyncScreen} options={plainHeader} />
             <Stack.Screen name="Fields" component={GuardedFields} options={plainHeader} />
             <Stack.Screen name="FieldForm" component={GuardedFieldForm} options={plainHeader} />
             <Stack.Screen name="FieldSeason" component={GuardedFieldSeason} options={plainHeader} />
