@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  Alert,
   Animated,
   KeyboardAvoidingView,
   Platform,
@@ -10,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import AppButton from '../components/AppButton';
 import AppInput from '../components/AppInput';
 import AppText from '../components/AppText';
@@ -17,11 +17,14 @@ import FadeIn from '../components/FadeIn';
 import FarmScene from '../components/FarmScene';
 import LanguageToggle from '../components/LanguageToggle';
 import { useLanguage } from '../i18n/LanguageContext';
+import type { RootStackParamList } from '../navigation/types';
 import { useSession } from '../session/SessionContext';
 import { colors } from '../theme/colors';
 import { radius, spacing } from '../theme/spacing';
 
-export default function LoginScreen() {
+type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
+
+export default function LoginScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const { t, isUrdu } = useLanguage();
   const { signIn, expired } = useSession();
@@ -101,7 +104,12 @@ export default function LoginScreen() {
         <Animated.View
           style={[styles.body, { opacity, transform: [{ translateY: slide }] }]}
         >
-          {expired && (
+          {route.params?.passwordChanged && (
+            <FadeIn style={styles.success}>
+              <AppText style={styles.successText}>✓ {t('passwordChanged')}</AppText>
+            </FadeIn>
+          )}
+          {expired && !route.params?.passwordChanged && (
             <FadeIn style={styles.notice}>
               <AppText style={styles.noticeText}>⏱ {t('sessionExpired')}</AppText>
             </FadeIn>
@@ -134,7 +142,8 @@ export default function LoginScreen() {
 
           <Pressable
             style={[styles.forgot, isUrdu && styles.forgotRtl]}
-            onPress={() => Alert.alert(t('forgot'), t('forgotInfo'))}
+            onPress={() => navigation.navigate('ForgotPassword', { identity: identifier })}
+            accessibilityRole="button"
             hitSlop={10}
           >
             <AppText style={styles.forgotText}>{t('forgot')}</AppText>
@@ -192,6 +201,13 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     marginBottom: spacing.md,
   },
+  success: {
+    backgroundColor: colors.selected,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+  },
+  successText: { fontSize: 15, fontWeight: '600', color: colors.primary },
   noticeText: { fontSize: 15, fontWeight: '600', color: '#7A5200' },
   hint: {
     fontSize: 16,

@@ -100,6 +100,21 @@ export async function logout(): Promise<void> {
   }
 }
 
+// ---------- Password reset (AU-06) ----------
+
+/** dev_code is only filled on a test server (DEV_RESET_CODES=true). */
+export const requestPasswordReset = (identity: string) =>
+  request<{ message: string; dev_code: string | null }>("/auth/password-reset/request", {
+    method: "POST",
+    body: JSON.stringify({ identity }),
+  });
+
+export const confirmPasswordReset = (identity: string, code: string, new_password: string) =>
+  request<void>("/auth/password-reset/confirm", {
+    method: "POST",
+    body: JSON.stringify({ identity, code, new_password }),
+  });
+
 // ---------- Farms (FM-01) ----------
 
 export interface Farm {

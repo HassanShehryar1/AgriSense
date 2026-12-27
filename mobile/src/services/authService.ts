@@ -1,5 +1,6 @@
 import { API_BASE_URL, REQUEST_TIMEOUT_MS, USE_FAKE_API } from '../config';
 import type { AuthUser, Session, UserRole } from '../types/auth';
+import { normalizeIdentity } from '../utils/passwordReset';
 import { AuthError } from './authError';
 import * as fake from './fakeAuthService';
 
@@ -43,7 +44,7 @@ function normalizeExpiry(raw: string): string {
     : new Date(time).toISOString();
 }
 
-async function request(path: string, init: RequestInit): Promise<Response> {
+export async function request(path: string, init: RequestInit): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
@@ -58,10 +59,7 @@ async function request(path: string, init: RequestInit): Promise<Response> {
 export async function login(identifier: string, password: string): Promise<Session> {
   if (USE_FAKE_API) return fake.login(identifier, password);
 
-  // Emails stay as typed; phone numbers lose spaces and dashes (03XX XXXXXXX -> 03XXXXXXXXX)
-  const identity = identifier.includes('@')
-    ? identifier.trim()
-    : identifier.replace(/[\s-]/g, '');
+  const identity = normalizeIdentity(identifier);
 
   const res = await request('/auth/login', {
     method: 'POST',

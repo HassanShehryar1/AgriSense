@@ -109,6 +109,7 @@
   font-size: 14px;
   font-weight: 600;
   color: var(--color-primary);
+  text-decoration: none;
   cursor: pointer;
 }
 
@@ -155,4 +156,20 @@
 
 .login-card[dir="rtl"] .login-title {
   font-size: 22px;
+}
+
+
+/* Forgot password (AG-37) */
+.login-form .login-note-top {
+  margin: 0 0 18px;
+}
+
+.login-form .login-message {
+  margin-top: 0;
+}
+
+.login-links {
+  display: grid;
+  gap: 14px;
+  margin-top: 20px;
 }

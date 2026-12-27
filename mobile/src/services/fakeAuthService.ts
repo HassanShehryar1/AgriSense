@@ -5,6 +5,8 @@ import { AuthError } from './authError';
 
 const SESSION_MINUTES = 60; // same as the real API
 const DEMO_PASSWORD = 'demo1234';
+const DEMO_RESET_CODE = '123456';
+const changedPasswords: Record<string, string> = {}; // until the app restarts
 
 const DEMO_USERS: AuthUser[] = [
   {
@@ -44,7 +46,7 @@ export async function login(identifier: string, password: string): Promise<Sessi
   const user = DEMO_USERS.find(
     (u) => u.phone === key || u.email?.toLowerCase() === key
   );
-  if (!user || password !== DEMO_PASSWORD) {
+  if (!user || password !== (changedPasswords[user.id] ?? DEMO_PASSWORD)) {
     throw new AuthError('INVALID_CREDENTIALS');
   }
   const expiresAt = new Date(Date.now() + SESSION_MINUTES * 60 * 1000).toISOString();
@@ -60,4 +62,17 @@ export async function fetchCurrentUser(token: string): Promise<AuthUser> {
   const user = DEMO_USERS.find((u) => token === `demo-token-${u.id}`);
   if (!user) throw new AuthError('SESSION_INVALID');
   return user;
+}
+
+export async function requestReset(): Promise<string> {
+  await wait(600);
+  return DEMO_RESET_CODE;
+}
+
+export async function confirmReset(identity: string, code: string, password: string): Promise<void> {
+  await wait(600);
+  const key = identity.toLowerCase();
+  const user = DEMO_USERS.find((u) => u.phone === key || u.email?.toLowerCase() === key);
+  if (!user || code !== DEMO_RESET_CODE) throw new AuthError('INVALID_CODE');
+  changedPasswords[user.id] = password;
 }

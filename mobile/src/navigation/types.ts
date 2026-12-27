@@ -3,7 +3,8 @@ import type { AreaUnit } from '../types/farm';
 
 export type RootStackParamList = {
   Language: undefined;
-  Login: undefined;
+  Login: { passwordChanged?: boolean } | undefined;
+  ForgotPassword: { identity?: string } | undefined;
   Home: undefined;
   FarmProfile: undefined;
   Fields: undefined;
