@@ -1,4 +1,5 @@
 import { API_BASE_URL, REQUEST_TIMEOUT_MS, USE_FAKE_API } from '../config';
+import { offline } from '../storage/offline';
 
 // Dairy and inventory records (S2-9 to S2-17).
 
@@ -126,11 +127,14 @@ async function call<T>(token: string, path: string, method = 'GET', body?: objec
   return response.json() as Promise<T>;
 }
 
+/** A GET that also works offline, with the last saved answer */
+const read = <T>(token: string, path: string) => offline.read(path, () => call<T>(token, path));
+
 // Create, edit, archive and restore work the same way for these four
 function resource<Row, Input extends object>(path: string) {
   return {
     /** Archived rows are included; screens filter them */
-    list: (t: string) => call<Row[]>(t, `${path}?include_archived=true`),
+    list: (t: string) => read<Row[]>(t, `${path}?include_archived=true`),
     save: (t: string, id: string | undefined, body: Input) =>
       id ? call<Row>(t, `${path}/${id}`, 'PUT', body) : call<Row>(t, path, 'POST', body),
     setArchived: (t: string, id: string, archived: boolean) =>
@@ -144,7 +148,7 @@ export const animalsApi = resource<Animal, AnimalInput>('/dairy/animals');
 export const stockApi = resource<StockItem, StockInput>('/inventory/items');
 
 export const createFeeding = (t: string, body: FeedingInput) => call(t, '/dairy/feeding', 'POST', body);
-export const listHealth = (t: string) => call<HealthEvent[]>(t, '/dairy/health');
+export const listHealth = (t: string) => read<HealthEvent[]>(t, '/dairy/health');
 export const createHealth = (t: string, body: HealthInput) => call(t, '/dairy/health', 'POST', body);
 export const createMovement = (t: string, body: MovementInput) => call(t, '/inventory/movements', 'POST', body);
-export const listMovements = (t: string, itemId: string) => call<Movement[]>(t, `/inventory/movements?item_id=${itemId}`);
+export const listMovements = (t: string, itemId: string) => read<Movement[]>(t, `/inventory/movements?item_id=${itemId}`);

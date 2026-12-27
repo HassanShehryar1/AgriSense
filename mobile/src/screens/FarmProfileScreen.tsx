@@ -12,6 +12,7 @@ import AppButton from '../components/AppButton';
 import AppInput from '../components/AppInput';
 import AppText from '../components/AppText';
 import FadeIn from '../components/FadeIn';
+import OfflineNotice from '../components/OfflineNotice';
 import OptionPicker from '../components/OptionPicker';
 import { useLanguage } from '../i18n/LanguageContext';
 import { FarmError, getFarm, saveFarm } from '../services/farmService';
@@ -197,6 +198,7 @@ export default function FarmProfileScreen() {
         >
           <AppText style={styles.heading}>{t('farmProfileTitle')}</AppText>
           <AppText style={styles.subtitle}>{t('farmProfileSubtitle')}</AppText>
+          <OfflineNotice />
 
           <FadeIn delay={100}>
             <AppInput

@@ -13,6 +13,7 @@ import {
   loadSession,
   saveSession,
 } from '../services/sessionStorage';
+import { offline } from '../storage/offline';
 import type { Session } from '../types/auth';
 
 type SessionContextValue = {
@@ -33,6 +34,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   // Restore a saved session when the app starts
   useEffect(() => {
     loadSession().then((saved) => {
+      offline.setUser(saved?.user.id ?? null);
       setSession(saved);
       setLoading(false);
     });
@@ -44,6 +46,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const msLeft = new Date(session.expiresAt).getTime() - Date.now();
     const timer = setTimeout(() => {
       clearSession();
+      offline.setUser(null); // saved data stays for the next login of this user
       setSession(null);
       setExpired(true);
     }, Math.max(msLeft, 0));
@@ -54,6 +57,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const next = await apiLogin(identifier, password);
     await saveSession(next);
     setExpired(false);
+    offline.setUser(next.user.id);
     setSession(next);
     return next;
   }, []);
@@ -64,6 +68,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (token) await apiLogout(token);
     } finally {
       await clearSession();
+      await offline.clearUserCache(); // records that are not synced yet are kept
+      offline.setUser(null);
       setExpired(false);
       setSession(null);
     }

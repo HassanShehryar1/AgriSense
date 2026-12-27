@@ -1,4 +1,5 @@
 import { API_BASE_URL, REQUEST_TIMEOUT_MS, USE_FAKE_API } from '../config';
+import { offline } from '../storage/offline';
 import type { ActiveSeason, Season, SeasonInput, SeasonType } from '../types/season';
 import { todayIso } from '../utils/date';
 
@@ -108,7 +109,10 @@ export function fakeActiveSeason(fieldId: string): ActiveSeason | null {
 
 // ---------- API ----------
 
-export async function listSeasons(token: string, fieldId: string): Promise<Season[]> {
+export const listSeasons = (token: string, fieldId: string): Promise<Season[]> =>
+  offline.read(`seasons:${fieldId}`, () => fetchSeasons(token, fieldId));
+
+async function fetchSeasons(token: string, fieldId: string): Promise<Season[]> {
   if (USE_FAKE_API) {
     await wait(300);
     return fakeSeasons
