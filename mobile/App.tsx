@@ -17,7 +17,9 @@ import FieldFormScreen from './src/screens/FieldFormScreen';
 import FieldSeasonScreen from './src/screens/FieldSeasonScreen';
 import FieldsScreen from './src/screens/FieldsScreen';
 import HarvestScreen from './src/screens/HarvestScreen';
+import RecordFormScreen from './src/screens/RecordFormScreen';
 import SeasonFormScreen from './src/screens/SeasonFormScreen';
+import StockHistoryScreen from './src/screens/StockHistoryScreen';
 import Sprint2RecordsScreen from './src/screens/Sprint2RecordsScreen';
 import HomeScreen from './src/screens/HomeScreen';
 import LanguageScreen from './src/screens/LanguageScreen';
@@ -88,6 +90,15 @@ function GuardedHarvest(props: NativeStackScreenProps<RootStackParamList, 'Harve
   );
 }
 
+// Only owner and supervisor change dairy and stock records. The server checks this too.
+function GuardedRecordForm(props: NativeStackScreenProps<RootStackParamList, 'RecordForm'>) {
+  return (
+    <RoleGate roles={['owner', 'supervisor']}>
+      <RecordFormScreen {...props} />
+    </RoleGate>
+  );
+}
+
 // Figma screens draw their own big title, so the bar only shows the back arrow
 const plainHeader = {
   title: '',
@@ -98,16 +109,16 @@ const plainHeader = {
 
 function RootNavigator() {
   const { session, loading } = useSession();
-  const { setLang } = useLanguage();
+  const { setAccountLang, t } = useLanguage();
   const [fontsLoaded, fontError] = useFonts({
     NotoNastaliqUrdu_400Regular,
     NotoNastaliqUrdu_700Bold,
   });
 
-  // Use the language saved on the user's account after login / app start
+  // The account's language is used only if the user has not picked one on this phone
   useEffect(() => {
-    if (session) setLang(session.user.preferredLanguage);
-  }, [session, setLang]);
+    if (session) setAccountLang(session.user.preferredLanguage);
+  }, [session, setAccountLang]);
 
   if (loading || (!fontsLoaded && !fontError)) {
     return (
@@ -138,7 +149,7 @@ function RootNavigator() {
             <Stack.Screen
               name="FarmProfile"
               component={GuardedFarmProfile}
-              options={{ title: 'Farm Profile' }}
+              options={{ title: t('farmProfileTitle') }}
             />
             <Stack.Screen name="Fields" component={GuardedFields} options={plainHeader} />
             <Stack.Screen name="FieldForm" component={GuardedFieldForm} options={plainHeader} />
@@ -147,6 +158,8 @@ function RootNavigator() {
             <Stack.Screen name="AddOperation" component={GuardedAddOperation} options={plainHeader} />
             <Stack.Screen name="Harvest" component={GuardedHarvest} options={plainHeader} />
             <Stack.Screen name="Sprint2Records" component={Sprint2RecordsScreen} options={plainHeader} />
+            <Stack.Screen name="StockHistory" component={StockHistoryScreen} options={plainHeader} />
+            <Stack.Screen name="RecordForm" component={GuardedRecordForm} options={plainHeader} />
           </>
         ) : (
           <>

@@ -15,6 +15,7 @@ import AppInput from '../components/AppInput';
 import AppText from '../components/AppText';
 import FadeIn from '../components/FadeIn';
 import FarmScene from '../components/FarmScene';
+import LanguageToggle from '../components/LanguageToggle';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useSession } from '../session/SessionContext';
 import { colors } from '../theme/colors';
@@ -22,7 +23,7 @@ import { radius, spacing } from '../theme/spacing';
 
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
-  const { setLang, t, isUrdu } = useLanguage();
+  const { t, isUrdu } = useLanguage();
   const { signIn, expired } = useSession();
 
   const [identifier, setIdentifier] = useState('');
@@ -86,22 +87,9 @@ export default function LoginScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
-          <Pressable
-            style={styles.pill}
-            onPress={() => setLang(isUrdu ? 'en' : 'ur')}
-            accessibilityRole="button"
-            accessibilityLabel="Change language"
-          >
-            <AppText latin style={[styles.pillText, isUrdu && styles.pillInactive]}>
-              EN
-            </AppText>
-            <AppText latin style={styles.pillDivider}>
-              {' | '}
-            </AppText>
-            <AppText urdu style={[styles.pillText, !isUrdu && styles.pillInactive]}>
-              اردو
-            </AppText>
-          </Pressable>
+          <View style={styles.toggle}>
+            <LanguageToggle />
+          </View>
           <AppText latin style={styles.title}>
             Log in
           </AppText>
@@ -192,20 +180,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
-  pill: {
-    flexDirection: 'row',
-    alignSelf: 'flex-start',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 999,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    marginBottom: spacing.lg,
-  },
-  pillText: { fontSize: 15, fontWeight: '800', color: colors.textPrimary },
-  pillInactive: { opacity: 0.45 },
-  pillDivider: { fontSize: 15, color: colors.textSecondary },
+  toggle: { marginBottom: spacing.lg },
   title: { fontSize: 34, fontWeight: '800', color: colors.textPrimary },
   titleUrdu: { fontSize: 20, color: colors.textPrimary, marginTop: 2 },
   body: { padding: spacing.lg },

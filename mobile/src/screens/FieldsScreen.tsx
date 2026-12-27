@@ -5,12 +5,13 @@ import {
   Pressable,
   RefreshControl,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import AppButton from '../components/AppButton';
+import AppText from '../components/AppText';
+import LanguageToggle from '../components/LanguageToggle';
 import ScreenTitle from '../components/ScreenTitle';
 import { useLanguage } from '../i18n/LanguageContext';
 import type { RootStackParamList } from '../navigation/types';
@@ -28,7 +29,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Fields'>;
 
 export default function FieldsScreen({ navigation }: Props) {
   const { session, signOut } = useSession();
-  const { t, isUrdu } = useLanguage();
+  const { t, isUrdu, isRTL, rowDirection } = useLanguage();
   const token = session?.token;
   const canEdit = session?.user.role === 'owner' || session?.user.role === 'supervisor';
 
@@ -85,11 +86,11 @@ export default function FieldsScreen({ navigation }: Props) {
 
   return (
     <View style={styles.flex}>
-      <ScreenTitle titleKey="fieldsTitle" />
+      <ScreenTitle titleKey="fieldsTitle" action={<LanguageToggle />} />
 
       {error !== '' ? (
         <View style={styles.center}>
-          <Text style={styles.errorText}>⚠ {error}</Text>
+          <AppText style={styles.errorText}>⚠ {error}</AppText>
           <View style={styles.retry}>
             <AppButton title={t('tryAgain')} onPress={() => load()} />
           </View>
@@ -108,13 +109,13 @@ export default function FieldsScreen({ navigation }: Props) {
           }
           ListHeaderComponent={
             fields.length > 0 && unit ? (
-              <Text style={styles.summary}>
+              <AppText style={styles.summary}>
                 {fields.length} {t(fields.length === 1 ? 'fieldsCountOne' : 'fieldsCount')} · {formatArea(totalArea)}{' '}
                 {t(AREA_UNIT_KEYS[unit])}
-              </Text>
+              </AppText>
             ) : undefined
           }
-          ListEmptyComponent={<Text style={styles.empty}>{t('fieldsEmpty')}</Text>}
+          ListEmptyComponent={<AppText style={styles.empty}>{t('fieldsEmpty')}</AppText>}
           renderItem={({ item }) => {
             const active = item.activeSeason;
             const areaText = `${formatArea(item.area)} ${t(AREA_UNIT_KEYS[item.areaUnit])}`;
@@ -123,23 +124,23 @@ export default function FieldsScreen({ navigation }: Props) {
               : t('noActiveSeason');
             return (
               <Pressable
-                style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+                style={({ pressed }) => [styles.card, { flexDirection: rowDirection }, pressed && styles.cardPressed]}
                 onPress={() => navigation.navigate('FieldSeason', { fieldId: item.id })}
                 accessibilityRole="button"
                 accessibilityLabel={`${item.name}, ${areaText}, ${sub}`}
               >
                 <View style={styles.cardText}>
-                  <Text style={styles.cardTitle}>
+                  <AppText style={styles.cardTitle}>
                     {item.name} · {areaText}
-                  </Text>
-                  <Text style={styles.cardSub}>{sub}</Text>
+                  </AppText>
+                  <AppText style={styles.cardSub}>{sub}</AppText>
                 </View>
                 <View style={[styles.badge, active && styles.badgeGrowing]}>
-                  <Text style={[styles.badgeText, active && styles.badgeTextGrowing]}>
+                  <AppText style={[styles.badgeText, active && styles.badgeTextGrowing]}>
                     {t(active ? 'statusGrowing' : 'statusEmpty')}
-                  </Text>
+                  </AppText>
                 </View>
-                <Text style={styles.chevron}>›</Text>
+                <AppText latin style={styles.chevron}>{isRTL ? '‹' : '›'}</AppText>
               </Pressable>
             );
           }}
@@ -153,7 +154,7 @@ export default function FieldsScreen({ navigation }: Props) {
           accessibilityRole="button"
           accessibilityLabel={t('addField')}
         >
-          <Text style={styles.fabText}>＋  {t('addField')}</Text>
+          <AppText style={styles.fabText}>＋  {t('addField')}</AppText>
         </Pressable>
       )}
     </View>
@@ -185,7 +186,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.xl,
   },
   card: {
-    flexDirection: 'row',
+    gap: spacing.sm,
     alignItems: 'center',
     backgroundColor: colors.surface,
     borderWidth: 1,
@@ -205,12 +206,11 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: spacing.sm + 2,
     paddingVertical: spacing.xs,
-    marginLeft: spacing.sm,
   },
   badgeText: { fontSize: 14, fontWeight: '700', color: colors.textSecondary },
   badgeGrowing: { backgroundColor: colors.selected },
   badgeTextGrowing: { color: colors.primary },
-  chevron: { fontSize: 26, color: colors.textSecondary, marginLeft: spacing.sm },
+  chevron: { fontSize: 26, color: colors.textSecondary },
   fab: {
     position: 'absolute',
     right: spacing.lg,

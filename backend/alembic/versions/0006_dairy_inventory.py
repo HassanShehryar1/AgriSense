@@ -9,7 +9,7 @@ branch_labels = None
 depends_on = None
 
 def uuid_col(nullable=False):
-    return sa.Column(postgresql.UUID(as_uuid=True), server_default=sa.text("gen_random_uuid()"), nullable=nullable)
+    return sa.Column("id", postgresql.UUID(as_uuid=True), server_default=sa.text("gen_random_uuid()"), nullable=nullable)
 
 def timestamps(table):
     op.add_column(table, sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False))

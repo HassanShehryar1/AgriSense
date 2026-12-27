@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useLanguage } from '../i18n/LanguageContext';
 import { colors } from '../theme/colors';
 import { radius, spacing } from '../theme/spacing';
 import { formatDate, fromIso, monthName, toIso } from '../utils/date';
+import AppButton from './AppButton';
+import AppText from './AppText';
 import { BottomSheet, SelectBox } from './SelectField';
 
 // Date box in the Figma style; opens a simple month calendar.
@@ -14,15 +16,18 @@ type Props = {
   value: string; // 'YYYY-MM-DD'
   onChange: (iso: string) => void;
   error?: string;
+  placeholder?: string; // shown while value is ''
+  optional?: boolean; // adds a Clear button
+  maxDate?: string; // later days cannot be picked
 };
 
 const WEEKDAYS_EN = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 const WEEKDAYS_UR = ['پیر', 'منگل', 'بدھ', 'جمعرات', 'جمعہ', 'ہفتہ', 'اتوار'];
 
-export default function DateField({ label, value, onChange, error }: Props) {
-  const { isUrdu } = useLanguage();
+export default function DateField({ label, value, onChange, error, placeholder, optional, maxDate }: Props) {
+  const { t, isUrdu } = useLanguage();
   const [open, setOpen] = useState(false);
-  const selected = fromIso(value);
+  const selected = value ? fromIso(value) : new Date();
   const [month, setMonth] = useState(new Date(selected.getFullYear(), selected.getMonth(), 1));
 
   const openSheet = () => {
@@ -42,33 +47,41 @@ export default function DateField({ label, value, onChange, error }: Props) {
 
   return (
     <>
-      <SelectBox label={label} value={formatDate(value, isUrdu)} error={error} onPress={openSheet} />
+      <SelectBox label={label} value={value ? formatDate(value, isUrdu) : ''} placeholder={placeholder} error={error} onPress={openSheet} />
       <BottomSheet visible={open} title={label} onClose={() => setOpen(false)}>
         <View style={styles.monthRow}>
-          <Pressable style={styles.arrow} onPress={() => shift(-1)} accessibilityLabel="Previous month">
-            <Text style={styles.arrowText}>‹</Text>
+          <Pressable style={styles.arrow} onPress={() => shift(-12)} accessibilityLabel="Previous year">
+            <AppText latin style={styles.arrowText}>«</AppText>
           </Pressable>
-          <Text style={styles.monthTitle}>
+          <Pressable style={styles.arrow} onPress={() => shift(-1)} accessibilityLabel="Previous month">
+            <AppText latin style={styles.arrowText}>‹</AppText>
+          </Pressable>
+          <AppText style={styles.monthTitle}>
             {monthName(month.getMonth(), isUrdu)} {month.getFullYear()}
-          </Text>
+          </AppText>
           <Pressable style={styles.arrow} onPress={() => shift(1)} accessibilityLabel="Next month">
-            <Text style={styles.arrowText}>›</Text>
+            <AppText latin style={styles.arrowText}>›</AppText>
+          </Pressable>
+          <Pressable style={styles.arrow} onPress={() => shift(12)} accessibilityLabel="Next year">
+            <AppText latin style={styles.arrowText}>»</AppText>
           </Pressable>
         </View>
         <View style={styles.grid}>
           {(isUrdu ? WEEKDAYS_UR : WEEKDAYS_EN).map((d) => (
-            <Text key={d} style={styles.weekday}>
+            <AppText key={d} style={styles.weekday}>
               {d}
-            </Text>
+            </AppText>
           ))}
           {cells.map((day, i) => {
             if (day === null) return <View key={`b${i}`} style={styles.cell} />;
             const iso = toIso(new Date(month.getFullYear(), month.getMonth(), day));
             const isSelected = iso === value;
+            const tooLate = !!maxDate && iso > maxDate;
             return (
               <Pressable
                 key={iso}
-                style={[styles.cell, isSelected && styles.cellSelected]}
+                style={[styles.cell, isSelected && styles.cellSelected, tooLate && { opacity: 0.3 }]}
+                disabled={tooLate}
                 onPress={() => {
                   onChange(iso);
                   setOpen(false);
@@ -77,11 +90,21 @@ export default function DateField({ label, value, onChange, error }: Props) {
                 accessibilityLabel={formatDate(iso, isUrdu)}
                 accessibilityState={{ selected: isSelected }}
               >
-                <Text style={[styles.dayText, isSelected && styles.dayTextSelected]}>{day}</Text>
+                <AppText latin style={[styles.dayText, isSelected && styles.dayTextSelected]}>{day}</AppText>
               </Pressable>
             );
           })}
         </View>
+        {optional && value ? (
+          <AppButton
+            title={t('clearDate')}
+            variant="outline"
+            onPress={() => {
+              onChange('');
+              setOpen(false);
+            }}
+          />
+        ) : null}
       </BottomSheet>
     </>
   );

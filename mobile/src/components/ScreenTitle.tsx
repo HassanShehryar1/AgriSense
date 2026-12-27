@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useLanguage } from '../i18n/LanguageContext';
 import { strings } from '../i18n/strings';
 import type { StringKey } from '../i18n/strings';
 import { colors } from '../theme/colors';
 import { spacing } from '../theme/spacing';
+import AppText from './AppText';
 
 // Figma "Field Ledger" header: big title in the current language,
 // with the same title in the other language underneath (e.g. "Fields" / "کھیت").
@@ -20,16 +21,15 @@ export default function ScreenTitle({
   title?: string;
   action?: ReactNode;
 }) {
-  const { t, isUrdu } = useLanguage();
-  // Right-to-left layout for Urdu mode is set up app-wide in AG-33.
+  const { t, isUrdu, rowDirection } = useLanguage();
   const other = isUrdu ? strings.en[titleKey] : strings.ur[titleKey];
 
   return (
     <View style={styles.header}>
-      <View style={styles.row}>
+      <View style={[styles.row, { flexDirection: rowDirection }]}>
         <View style={styles.texts}>
-          <Text style={styles.title}>{title ?? t(titleKey)}</Text>
-          <Text style={styles.subtitle}>{other}</Text>
+          <AppText style={styles.title}>{title ?? t(titleKey)}</AppText>
+          <AppText latin={isUrdu} urdu={!isUrdu} style={[styles.subtitle, isUrdu && styles.subtitleRtl]}>{other}</AppText>
         </View>
         {action}
       </View>
@@ -46,8 +46,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
-  row: { flexDirection: 'row', alignItems: 'flex-start' },
+  row: { alignItems: 'flex-start', gap: spacing.sm },
   texts: { flex: 1 },
   title: { fontSize: 28, fontWeight: '800', color: colors.textPrimary },
   subtitle: { fontSize: 18, color: colors.textSecondary, marginTop: spacing.xs, textAlign: 'left' },
+  subtitleRtl: { textAlign: 'right' },
 });

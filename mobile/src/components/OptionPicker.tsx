@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { colors } from '../theme/colors';
 import { radius, spacing } from '../theme/spacing';
+import AppText from './AppText';
 
 type Option<T extends string> = { value: T; label: string };
 
@@ -37,7 +38,7 @@ export default function OptionPicker<T extends string>({
 
   return (
     <View style={styles.wrapper}>
-      <Text style={styles.label}>{label}</Text>
+      <AppText style={styles.label}>{label}</AppText>
       <View
         style={styles.track}
         onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
@@ -70,9 +71,9 @@ export default function OptionPicker<T extends string>({
               accessibilityRole="button"
               accessibilityState={{ selected }}
             >
-              <Text style={[styles.optionText, selected && styles.optionTextSelected]}>
+              <AppText style={[styles.optionText, selected && styles.optionTextSelected]}>
                 {option.label}
-              </Text>
+              </AppText>
             </Pressable>
           );
         })}

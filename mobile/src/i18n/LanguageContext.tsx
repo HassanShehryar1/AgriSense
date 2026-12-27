@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from 'react';
 import * as SecureStore from 'expo-secure-store';
 import { interpolate } from './interpolate';
+import { pickLanguage } from './pickLanguage';
 import { strings } from './strings';
 import type { Language, StringKey } from './strings';
 
@@ -9,7 +10,10 @@ const STORAGE_KEY = 'agrisense_language';
 
 type LanguageContextValue = {
   lang: Language;
+  // The user picks a language: remembered on this phone
   setLang: (lang: Language) => void;
+  // The language saved on the account: only used until the user picks one
+  setAccountLang: (lang: Language) => void;
   t: (key: StringKey) => string;
   // Same as t(), but fills {placeholders}: tf('archiveFieldBody', { name: 'Field 5' })
   tf: (key: StringKey, vars: Record<string, string | number>) => string;
@@ -22,7 +26,9 @@ type LanguageContextValue = {
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Language>('en');
+  const [chosen, setChosen] = useState<Language | null>(null);
+  const [accountLang, setAccountLang] = useState<Language | null>(null);
+  const lang = pickLanguage(chosen, accountLang);
   const [ready, setReady] = useState(false);
 
   // Restore the language the user chose last time
@@ -30,7 +36,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     SecureStore.getItemAsync(STORAGE_KEY)
       .then((saved) => {
-        if (!cancelled && (saved === 'en' || saved === 'ur')) setLangState(saved);
+        if (!cancelled && (saved === 'en' || saved === 'ur')) setChosen(saved);
       })
       .catch(() => {})
       .finally(() => {
@@ -42,7 +48,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setLang = useCallback((next: Language) => {
-    setLangState(next);
+    setChosen(next);
     SecureStore.setItemAsync(STORAGE_KEY, next).catch(() => {});
   }, []);
 
@@ -59,6 +65,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     return {
       lang,
       setLang,
+      setAccountLang,
       t,
       tf,
       isUrdu: rtl,

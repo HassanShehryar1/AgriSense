@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { Animated, StyleSheet, TextInput, View } from 'react-native';
 import type { KeyboardTypeOptions } from 'react-native';
+import { useLanguage } from '../i18n/LanguageContext';
 import { colors } from '../theme/colors';
 import { radius, spacing } from '../theme/spacing';
 import AppText from './AppText';
@@ -25,9 +26,10 @@ export default function AppInput({
   secure = false,
   capitalize = 'none',
   keyboardType = 'default',
-  rtl = false,
+  rtl,
   error,
 }: Props) {
+  const { isRTL } = useLanguage();
   const focus = useRef(new Animated.Value(0)).current;
 
   const animateTo = (toValue: number) =>
@@ -46,7 +48,7 @@ export default function AppInput({
     outputRange: [1, 2],
   });
 
-  const align = rtl ? ({ textAlign: 'right' } as const) : undefined;
+  const align = (rtl ?? isRTL) ? ({ textAlign: 'right' } as const) : undefined;
 
   return (
     <View style={styles.wrapper}>

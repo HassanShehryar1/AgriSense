@@ -81,7 +81,13 @@ export default function LanguageScreen({ navigation }: Props) {
         <View style={styles.spacer} />
 
         <FadeIn delay={540}>
-          <AppButton title={t('continue')} onPress={() => navigation.navigate('Login')} />
+          <AppButton
+            title={t('continue')}
+            onPress={() => {
+              setLang(lang); // also remembers English when it was left selected
+              navigation.navigate('Login');
+            }}
+          />
         </FadeIn>
         <AppText style={styles.caption}>{t('changeLater')}</AppText>
       </Animated.View>

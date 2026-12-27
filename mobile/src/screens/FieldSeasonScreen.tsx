@@ -1,8 +1,9 @@
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import AppButton from '../components/AppButton';
+import AppText from '../components/AppText';
 import ConfirmSheet from '../components/ConfirmSheet';
 import ScreenTitle from '../components/ScreenTitle';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -16,10 +17,11 @@ import { radius, spacing } from '../theme/spacing';
 import type { Activity, SeasonYield } from '../types/activity';
 import type { Field } from '../types/field';
 import type { Season } from '../types/season';
-import { ACTIVITY_TITLE_KEYS, activityDetail, formatPkr, unitLabel } from '../utils/activity';
+import { ACTIVITY_TITLE_KEYS, activityDetail, unitLabel } from '../utils/activity';
 import { AREA_UNIT_KEYS, formatArea } from '../utils/area';
 import { cropLabel } from '../utils/crop';
 import { formatDate, todayIso } from '../utils/date';
+import { formatRupees } from '../utils/format';
 
 // AG-19 / PID6 "Crop season detail": the field's active season, or an empty
 // state with "Create season". Owner/supervisor can archive the active season
@@ -31,7 +33,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'FieldSeason'>;
 export default function FieldSeasonScreen({ navigation, route }: Props) {
   const { fieldId } = route.params;
   const { session, signOut } = useSession();
-  const { t, isUrdu } = useLanguage();
+  const { t, lang, isUrdu, rowDirection } = useLanguage();
   const token = session?.token;
   const canEdit = session?.user.role === 'owner' || session?.user.role === 'supervisor';
 
@@ -99,7 +101,7 @@ export default function FieldSeasonScreen({ navigation, route }: Props) {
   if (error || !field) {
     return (
       <View style={styles.center}>
-        <Text style={styles.errorText}>⚠ {error}</Text>
+        <AppText style={styles.errorText}>⚠ {error}</AppText>
         <View style={styles.retry}>
           <AppButton title={t('tryAgain')} onPress={() => load()} />
         </View>
@@ -150,7 +152,7 @@ export default function FieldSeasonScreen({ navigation, route }: Props) {
               accessibilityRole="button"
               accessibilityLabel={t('archiveSeason')}
             >
-              <Text style={styles.pillText}>{t('archive')}</Text>
+              <AppText style={styles.pillText}>{t('archive')}</AppText>
             </Pressable>
           ) : undefined
         }
@@ -166,59 +168,61 @@ export default function FieldSeasonScreen({ navigation, route }: Props) {
             {/* Figma: Variety · Sown · Area, then "Cost so far" (total of the season's
                 operation costs, from AG-21). Season dates are shown too. */}
             <View style={styles.card}>
-              <View style={styles.statsRow}>
+              <View style={[styles.statsRow, { flexDirection: rowDirection }]}>
                 <Stat label={t('variety')} value={active.variety ?? '—'} />
                 <Stat label={t('sown')} value={formatDate(active.startDate, isUrdu, false)} />
                 <Stat label={t('area')} value={areaText} />
               </View>
               <View style={styles.divider} />
-              <View style={styles.seasonRow}>
-                <Text style={styles.statLabel}>{t('season')}</Text>
-                <Text style={styles.seasonValue}>
+              <View style={[styles.seasonRow, { flexDirection: rowDirection }]}>
+                <AppText style={styles.statLabel}>{t('season')}</AppText>
+                <AppText style={styles.seasonValue}>
                   {t(active.seasonType)} · {formatDate(active.startDate, isUrdu)} –{' '}
                   {formatDate(active.endDate, isUrdu)}
-                </Text>
+                </AppText>
               </View>
-              <View style={[styles.seasonRow, styles.costRow]}>
-                <Text style={styles.costLabel}>{t('costSoFar')}</Text>
-                <Text style={styles.costValue}>{formatPkr(seasonYield?.totalCostPkr ?? 0)}</Text>
+              <View style={[styles.seasonRow, styles.costRow, { flexDirection: rowDirection }]}>
+                <AppText style={styles.costLabel}>{t('costSoFar')}</AppText>
+                <AppText style={styles.costValue}>
+                  {formatRupees(seasonYield?.totalCostPkr ?? 0, lang, t('currencyRs'))}
+                </AppText>
               </View>
               {seasonYield && seasonYield.harvests > 0 && seasonYield.yieldPerArea !== null && (
-                <View style={[styles.seasonRow, styles.costRow]}>
-                  <Text style={styles.costLabel}>{t('yieldLabel')}</Text>
-                  <Text style={styles.yieldValue}>
+                <View style={[styles.seasonRow, styles.costRow, { flexDirection: rowDirection }]}>
+                  <AppText style={styles.costLabel}>{t('yieldLabel')}</AppText>
+                  <AppText style={styles.yieldValue}>
                     {seasonYield.yieldPerArea} {unitLabel(seasonYield.yieldUnit, t)} ·{' '}
                     {seasonYield.totalQuantity} {unitLabel(seasonYield.quantityUnit, t)} {t('total')}
-                  </Text>
+                  </AppText>
                 </View>
               )}
             </View>
 
-            <View style={[styles.sectionRow, styles.sectionRowSplit]}>
-              <Text style={styles.section}>{t('operations')}</Text>
-              <Text style={styles.doneCount}>
+            <View style={[styles.sectionRow, styles.sectionRowSplit, { flexDirection: rowDirection }]}>
+              <AppText style={styles.section}>{t('operations')}</AppText>
+              <AppText style={styles.doneCount}>
                 {activities.filter((a) => a.date <= today).length} {t('doneCount')}
-              </Text>
+              </AppText>
             </View>
             <View style={styles.card}>
               {activities.length === 0 ? (
-                <Text style={styles.emptyText}>{t('noOperations')}</Text>
+                <AppText style={styles.emptyText}>{t('noOperations')}</AppText>
               ) : (
                 activities.map((a, i) => {
                   const planned = a.date > today;
                   const last = i === activities.length - 1;
                   return (
-                    <View key={a.id} style={styles.timelineItem}>
+                    <View key={a.id} style={{ flexDirection: rowDirection }}>
                       <View style={styles.rail}>
                         <View style={[styles.dot, planned && styles.dotPlanned]} />
                         {!last && <View style={styles.railLine} />}
                       </View>
                       <View style={[styles.timelineText, !last && styles.timelineGap]}>
-                        <Text style={styles.timelineTitle}>{t(ACTIVITY_TITLE_KEYS[a.type])}</Text>
-                        <Text style={styles.timelineSub}>
+                        <AppText style={styles.timelineTitle}>{t(ACTIVITY_TITLE_KEYS[a.type])}</AppText>
+                        <AppText style={styles.timelineSub}>
                           {planned ? `${t('planned')} · ` : ''}
                           {activityDetail(a, t, isUrdu)}
-                        </Text>
+                        </AppText>
                       </View>
                     </View>
                   );
@@ -226,7 +230,7 @@ export default function FieldSeasonScreen({ navigation, route }: Props) {
               )}
             </View>
             {canEdit && (
-              <View style={styles.addRow}>
+              <View style={[styles.addRow, { flexDirection: rowDirection }]}>
                 <View style={styles.addMain}>
                   <AppButton
                     title={`＋ ${t('addOperation')}`}
@@ -258,26 +262,26 @@ export default function FieldSeasonScreen({ navigation, route }: Props) {
           </>
         ) : (
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>{t('noActiveSeasonOnField')}</Text>
-            <Text style={styles.emptyText}>{areaText}</Text>
+            <AppText style={styles.cardTitle}>{t('noActiveSeasonOnField')}</AppText>
+            <AppText style={styles.emptyText}>{areaText}</AppText>
           </View>
         )}
 
         {others.length > 0 && (
           <>
-            <Text style={[styles.section, styles.sectionGap]}>{t('otherSeasons')}</Text>
+            <AppText style={[styles.section, styles.sectionGap]}>{t('otherSeasons')}</AppText>
             {others.map((s) => (
-              <View key={s.id} style={styles.otherRow}>
+              <View key={s.id} style={[styles.otherRow, { flexDirection: rowDirection }]}>
                 <View style={styles.flexText}>
-                  <Text style={styles.otherTitle}>
+                  <AppText style={styles.otherTitle}>
                     {cropLabel(s.crop, t)} · {t(s.seasonType)}
-                  </Text>
-                  <Text style={styles.otherSub}>
+                  </AppText>
+                  <AppText style={styles.otherSub}>
                     {formatDate(s.startDate, isUrdu)} – {formatDate(s.endDate, isUrdu)}
-                  </Text>
+                  </AppText>
                 </View>
                 <View style={styles.badge}>
-                  <Text style={styles.badgeText}>{t(s.startDate > today ? 'upcoming' : 'ended')}</Text>
+                  <AppText style={styles.badgeText}>{t(s.startDate > today ? 'upcoming' : 'ended')}</AppText>
                 </View>
               </View>
             ))}
@@ -285,7 +289,7 @@ export default function FieldSeasonScreen({ navigation, route }: Props) {
         )}
 
         {canEdit && (
-          <View style={styles.actions}>
+          <View style={[styles.actions, { flexDirection: rowDirection }]}>
             <View style={styles.action}>
               <AppButton
                 title={`＋ ${t(active ? 'newSeason' : 'createSeason')}`}
@@ -339,10 +343,10 @@ function seasonLabel(s: Season, t: (k: 'rabi' | 'kharif') => string): string {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.stat}>
-      <Text style={styles.statLabel}>{label}</Text>
-      <Text style={styles.statValue} numberOfLines={2}>
+      <AppText style={styles.statLabel}>{label}</AppText>
+      <AppText style={styles.statValue} numberOfLines={2}>
         {value}
-      </Text>
+      </AppText>
     </View>
   );
 }
@@ -368,12 +372,12 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   cardTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary },
-  statsRow: { flexDirection: 'row' },
-  stat: { flex: 1, paddingRight: spacing.sm },
+  statsRow: { marginHorizontal: -spacing.xs },
+  stat: { flex: 1, paddingHorizontal: spacing.xs },
   statLabel: { fontSize: 14, color: colors.textSecondary },
   statValue: { fontSize: 17, fontWeight: '700', color: colors.textPrimary, marginTop: spacing.xs },
   divider: { height: 1, backgroundColor: colors.border, marginVertical: spacing.md },
-  seasonRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  seasonRow: { gap: spacing.sm, justifyContent: 'space-between', alignItems: 'center' },
   seasonValue: { fontSize: 15, fontWeight: '700', color: colors.textPrimary, flexShrink: 1, textAlign: 'right' },
   sectionRow: { marginTop: spacing.lg, marginBottom: spacing.sm },
   section: { fontSize: 18, fontWeight: '700', color: colors.textPrimary },
@@ -382,9 +386,8 @@ const styles = StyleSheet.create({
   costRow: { marginTop: spacing.sm },
   costLabel: { fontSize: 15, color: colors.textSecondary },
   costValue: { fontSize: 18, fontWeight: '800', color: colors.textPrimary },
-  sectionRowSplit: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  sectionRowSplit: { gap: spacing.sm, justifyContent: 'space-between', alignItems: 'baseline' },
   doneCount: { fontSize: 15, color: colors.textSecondary },
-  timelineItem: { flexDirection: 'row' },
   rail: { width: 28, alignItems: 'center' },
   dot: {
     width: 16,
@@ -395,16 +398,16 @@ const styles = StyleSheet.create({
   },
   dotPlanned: { backgroundColor: colors.selected, borderWidth: 2, borderColor: colors.textSecondary },
   railLine: { flex: 1, width: 2, backgroundColor: colors.primary, marginVertical: 2 },
-  timelineText: { flex: 1, marginLeft: spacing.sm },
+  timelineText: { flex: 1, marginHorizontal: spacing.sm },
   timelineGap: { paddingBottom: spacing.md },
   timelineTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary },
   timelineSub: { fontSize: 14, color: colors.textSecondary, marginTop: 2 },
-  addRow: { flexDirection: 'row', marginTop: spacing.md, marginHorizontal: -spacing.xs },
+  addRow: { marginTop: spacing.md, marginHorizontal: -spacing.xs },
   addMain: { flex: 3, marginHorizontal: spacing.xs },
   addSide: { flex: 2, marginHorizontal: spacing.xs },
   yieldValue: { fontSize: 15, fontWeight: '700', color: colors.primary, flexShrink: 1, textAlign: 'right' },
   otherRow: {
-    flexDirection: 'row',
+    gap: spacing.sm,
     alignItems: 'center',
     backgroundColor: colors.surface,
     borderWidth: 1,
@@ -420,7 +423,6 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: spacing.sm + 2,
     paddingVertical: spacing.xs,
-    marginLeft: spacing.sm,
   },
   badgeText: { fontSize: 13, fontWeight: '700', color: colors.textSecondary },
   pill: {
@@ -430,11 +432,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     marginTop: spacing.xs,
-    marginLeft: spacing.sm,
     backgroundColor: colors.surface,
   },
   pillPressed: { backgroundColor: colors.selected },
   pillText: { fontSize: 15, fontWeight: '600', color: colors.textSecondary },
-  actions: { flexDirection: 'row', marginTop: spacing.lg, marginHorizontal: -spacing.xs },
+  actions: { marginTop: spacing.lg, marginHorizontal: -spacing.xs },
   action: { flex: 1, marginHorizontal: spacing.xs },
 });

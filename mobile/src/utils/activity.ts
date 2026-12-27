@@ -49,13 +49,6 @@ export function unitLabel(apiUnit: string | null, t: (k: StringKey) => string): 
     .join('/');
 }
 
-/** PKR with thousands separators, e.g. 'PKR 23,000'. Shared money helpers come in AG-34. */
-export function formatPkr(amount: number): string {
-  const [whole, dec] = amount.toFixed(2).split('.');
-  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  return `PKR ${dec === '00' ? grouped : `${grouped}.${dec}`}`;
-}
-
 const num = (n: number) => String(Number(n.toFixed(2)));
 
 /** Timeline line under the title, as in Figma PID6: '8 Nov · Seed 50 kg/acre'. */
