@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from app.api.farms import _own_farm
 from app.db import get_session
-from app.models import StockItem, StockMovement, User, UserRole
+from app.models import Animal, Field, StockItem, StockMovement, User, UserRole
 from app.permissions import require_roles
 from app.schemas import StockItemIn, StockItemOut, StockMovementIn, StockMovementOut
 
@@ -47,6 +47,26 @@ def update_item(item_id:uuid.UUID,body:StockItemIn,actor:User=Depends(can_edit),
 def archive_item(item_id:uuid.UUID,actor:User=Depends(can_edit),session:Session=Depends(get_session)):
     farm=_own_farm(session,actor);row=_item(session,farm,item_id);row.archived_at=func.now();row.status="archived";session.flush();return _item_out(row)
 
+# What stock can be issued to (IM-03). Tasks follow when they exist.
+ISSUE_TARGETS = {"field": Field, "animal": Animal}
+
+def _check_movement(session, farm, body):
+    """Rules for new movements. Older rows may not follow them, so they are not in the schema."""
+    if body.quantity == 0 and body.movement_type != "adjustment":
+        raise HTTPException(422, "Quantity must be greater than 0")
+    if body.reference_type is None and body.reference_id is None:
+        if body.movement_type == "issue":
+            raise HTTPException(422, "Choose the field or animal that the stock is used for")
+        return
+    model = ISSUE_TARGETS.get(body.reference_type)
+    if model is None or body.reference_id is None:
+        raise HTTPException(422, "Stock can only be linked to a field or an animal")
+    # Archived ones are fine: a record made offline can arrive after the archiving
+    found = session.scalar(select(model.id).where(
+        model.id == body.reference_id, model.farm_id == farm.id, model.deleted_at.is_(None)))
+    if found is None:
+        raise HTTPException(422, f"This {body.reference_type} does not belong to this farm")
+
 @router.get("/movements",response_model=list[StockMovementOut])
 def list_movements(item_id:uuid.UUID|None=None,actor:User=Depends(can_view),session:Session=Depends(get_session)):
     farm=_own_farm(session,actor);q=select(StockMovement).where(StockMovement.farm_id==farm.id,StockMovement.deleted_at.is_(None))
@@ -55,7 +75,7 @@ def list_movements(item_id:uuid.UUID|None=None,actor:User=Depends(can_view),sess
 
 @router.post("/movements",response_model=StockMovementOut,status_code=201)
 def create_movement(body:StockMovementIn,actor:User=Depends(can_edit),session:Session=Depends(get_session)):
-    farm=_own_farm(session,actor);item=_item(session,farm,body.item_id)
+    farm=_own_farm(session,actor);item=_item(session,farm,body.item_id);_check_movement(session,farm,body)
     if body.movement_type in {"waste", "adjustment"} and not body.reason or (body.reason is not None and not body.reason.strip() and body.movement_type in {"waste", "adjustment"}):
         raise HTTPException(422,"A reason is required for waste and adjustments")
     if body.movement_type in {"issue","waste"} and item.quantity < body.quantity:raise HTTPException(422,"Insufficient stock")

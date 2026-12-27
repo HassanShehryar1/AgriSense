@@ -47,7 +47,14 @@ def activity(farm, **changes):
 
 
 def movement(farm, quantity=10, **changes):
-    data = {"item_id": farm["item"], "movement_type": "issue", "quantity": quantity, **changes}
+    data = {
+        "item_id": farm["item"],
+        "movement_type": "issue",
+        "quantity": quantity,
+        "reference_type": "animal",
+        "reference_id": farm["animal"],
+        **changes,
+    }
     return {"id": str(uuid.uuid4()), "kind": "stock_movement", "data": data}
 
 

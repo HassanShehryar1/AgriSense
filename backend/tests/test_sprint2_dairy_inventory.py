@@ -53,8 +53,9 @@ def test_inventory_receiving_issue_waste_and_adjustment_rules(client, make_farm,
     headers = login(owner)
     item = client.post("/inventory/items", json={"name": "Feed", "category": "Feed", "unit": "kg", "quantity": 100}, headers=headers).json()
     item_id = item["id"]
+    animal = client.post("/dairy/animals", json={"tag_number": "C-1"}, headers=headers).json()
     receive = client.post("/inventory/movements", json={"item_id": item_id, "movement_type": "receive", "quantity": 25}, headers=headers)
-    issue = client.post("/inventory/movements", json={"item_id": item_id, "movement_type": "issue", "quantity": 10, "reason": "Daily feeding"}, headers=headers)
+    issue = client.post("/inventory/movements", json={"item_id": item_id, "movement_type": "issue", "quantity": 10, "reason": "Daily feeding", "reference_type": "animal", "reference_id": animal["id"]}, headers=headers)
     waste_without_reason = client.post("/inventory/movements", json={"item_id": item_id, "movement_type": "waste", "quantity": 2}, headers=headers)
     waste = client.post("/inventory/movements", json={"item_id": item_id, "movement_type": "waste", "quantity": 2, "reason": "Spillage"}, headers=headers)
     adjustment = client.post("/inventory/movements", json={"item_id": item_id, "movement_type": "adjustment", "quantity": 90, "reason": "Physical count"}, headers=headers)

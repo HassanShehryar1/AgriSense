@@ -331,7 +331,10 @@ class StockItem(Timestamps, Base):
 
 class StockMovement(Timestamps, Base):
     __tablename__ = "stock_movements"
-    __table_args__ = (CheckConstraint("quantity > 0", name="chk_stock_movement_quantity"),)
+    __table_args__ = (CheckConstraint(
+        "quantity > 0 OR (movement_type = 'adjustment' AND quantity = 0)",
+        name="chk_stock_movement_quantity",
+    ),)
     id: Mapped[uuid.UUID] = uuid_pk()
     farm_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("farms.id"), index=True)
     item_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stock_items.id"), index=True)

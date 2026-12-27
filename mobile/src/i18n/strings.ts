@@ -306,6 +306,9 @@ const en = {
   birthDate: 'Birth date',
   clearDate: 'Clear date',
   usedFor: 'Used for',
+  chooseUsedFor: 'Choose the field or animal',
+  addTargetFirst: 'Add a field or an animal first',
+  enterZeroOrMore: 'Please enter 0 or more',
   field: 'Field',
   stockHistory: 'Stock history',
 } as const;
@@ -618,6 +621,9 @@ const ur: Record<StringKey, string> = {
   birthDate: 'تاریخ پیدائش',
   clearDate: 'تاریخ ہٹائیں',
   usedFor: 'کس کے لیے استعمال ہوا',
+  chooseUsedFor: 'کھیت یا جانور منتخب کریں',
+  addTargetFirst: 'پہلے کوئی کھیت یا جانور شامل کریں',
+  enterZeroOrMore: 'براہ کرم 0 یا اس سے زیادہ درج کریں',
   field: 'کھیت',
   stockHistory: 'اسٹاک کی تاریخ',
 };

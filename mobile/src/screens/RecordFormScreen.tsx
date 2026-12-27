@@ -331,20 +331,27 @@ function useTargets() {
   const { session } = useSession();
   const { t } = useLanguage();
   const token = session?.token;
-  const [state, setState] = useState<{ options: { value: string; label: string }[]; failed: boolean }>({ options: [], failed: false });
+  const [state, setState] = useState<{ options: { value: string; label: string }[]; failed: boolean; loaded: boolean }>({
+    options: [],
+    failed: false,
+    loaded: false,
+  });
   useEffect(() => {
     if (!token) return;
-    Promise.all([listFields(token), animalsApi.list(token)])
-      .then(([fields, animals]) =>
+    // Without internet one of the two lists may not be on the phone: still offer the other one
+    Promise.all([listFields(token).catch(() => null), animalsApi.list(token).catch(() => null)])
+      .then(([fieldRows, animalRows]) => {
+        const fields = fieldRows ?? [];
+        const animals = animalRows ?? [];
         setState({
-          failed: false,
+          failed: fieldRows === null && animalRows === null,
+          loaded: true,
           options: [
             ...fields.map((f) => ({ value: `field:${f.id}`, label: `${t('field')}: ${f.name}` })),
             ...animals.filter((a) => !a.archived).map((a) => ({ value: `animal:${a.id}`, label: `${t('animal')}: ${a.tag_number}` })),
           ],
-        })
-      )
-      .catch(() => setState({ options: [], failed: true }));
+        });
+      });
   }, [token, t]);
   return state;
 }
@@ -364,8 +371,12 @@ function MovementForm({ item, done }: { item: StockItem; done: () => void }) {
       title={item.name}
       saveKey="saveMovement"
       validate={() => ({
-        ...((amount === null || !(amount > 0)) && { quantity: 'enterValidNumber' as const }),
+        // The counted stock can be 0; other movements must be more than 0
+        ...(type === 'adjustment'
+          ? (amount === null || !(amount >= 0)) && { quantity: 'enterZeroOrMore' as const }
+          : (amount === null || !(amount > 0)) && { quantity: 'enterValidNumber' as const }),
         ...((type === 'issue' || type === 'waste') && amount !== null && amount > Number(item.quantity) && { quantity: 'notEnoughStock' as const }),
+        ...(type === 'issue' && !usedFor && { usedFor: 'chooseUsedFor' as const }),
         ...(needsReason && !reason.trim() && { reason: 'reasonRequired' as const }),
       })}
       save={(token) => {
@@ -408,9 +419,16 @@ function MovementForm({ item, done }: { item: StockItem; done: () => void }) {
             <SelectField
               label={t('usedFor')}
               value={usedFor}
-              options={[{ value: '', label: t('none') }, ...targets.options]}
+              options={targets.options}
               onChange={setUsedFor}
-              error={targets.failed ? t('networkError') : undefined}
+              placeholder={t('select')}
+              error={
+                targets.failed
+                  ? t('networkError')
+                  : targets.loaded && targets.options.length === 0
+                  ? t('addTargetFirst')
+                  : errors.usedFor
+              }
             />
           )}
           <AppInput label={t('reason')} value={reason} onChangeText={setReason} placeholder={needsReason ? undefined : t('optional')} error={errors.reason} />
