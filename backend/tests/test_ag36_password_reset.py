@@ -3,14 +3,22 @@
 The code expires, works once, is blocked after 5 wrong tries, and a reset
 signs the user out everywhere. Needs TEST_DATABASE_URL, like the other API tests.
 """
+import re
 from datetime import datetime, timedelta, timezone
 
 import pytest
 from sqlalchemy import select
 
+from app.api import password_reset
 from app.models import PasswordReset, UserRole
+from app.services import reset_email
 
 NEW_PASSWORD = "newpassword123"
+
+
+@pytest.fixture(autouse=True)
+def no_real_email(monkeypatch):
+    monkeypatch.delenv("SMTP_HOST", raising=False)
 
 
 @pytest.fixture
@@ -138,3 +146,71 @@ def test_inactive_user_cannot_reset(client, make_farm, make_user, dev_codes):
 def test_bad_input_is_rejected(client, make_farm, make_user, code, password):
     owner = make_user(UserRole.owner, make_farm())
     assert confirm(client, owner.email, code, password).status_code == 422
+
+
+class FakeSMTP:
+    sent = []
+
+    def __init__(self, host, port, **kwargs):
+        self.host = host
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def starttls(self, **kwargs):
+        pass
+
+    def login(self, user, password):
+        pass
+
+    def send_message(self, msg):
+        FakeSMTP.sent.append(msg)
+
+
+@pytest.fixture
+def smtp(monkeypatch):
+    FakeSMTP.sent = []
+    monkeypatch.setenv("SMTP_HOST", "smtp.example.com")
+    monkeypatch.setenv("SMTP_PORT", "587")
+    monkeypatch.setenv("SMTP_FROM", "agrisense@example.com")
+    monkeypatch.setattr(reset_email.smtplib, "SMTP", FakeSMTP)
+    return FakeSMTP
+
+
+def test_code_is_emailed_and_works(client, make_farm, make_user, smtp):
+    owner = make_user(UserRole.owner, make_farm())
+    request_code(client, owner.email)
+    assert len(smtp.sent) == 1 and smtp.sent[0]["To"] == owner.email
+    code = re.search(r"\b\d{6}\b", smtp.sent[0].get_content()).group()
+    assert confirm(client, owner.email, code).status_code == 204
+
+
+def test_dev_mode_is_ignored_when_email_is_set_up(client, make_farm, make_user, smtp, dev_codes):
+    owner = make_user(UserRole.owner, make_farm())
+    assert request_code(client, owner.email)["dev_code"] is None
+
+
+def test_no_email_for_unknown_accounts(client, smtp):
+    request_code(client, "nobody@example.com")
+    assert smtp.sent == []
+
+
+def test_email_failure_gives_the_same_answer(client, make_farm, make_user, smtp, monkeypatch, caplog):
+    def broken(*args, **kwargs):
+        raise OSError("no connection")
+
+    monkeypatch.setattr(reset_email.smtplib, "SMTP", broken)
+    owner = make_user(UserRole.owner, make_farm())
+    assert request_code(client, owner.email)["message"] == password_reset.GENERIC_MESSAGE
+    assert "could not be sent" in caplog.text
+
+
+def test_only_five_codes_per_hour(client, make_farm, make_user, dev_codes):
+    owner = make_user(UserRole.owner, make_farm())
+    codes = [request_code(client, owner.email)["dev_code"] for _ in range(6)]
+    assert all(codes[:5]) and codes[5] is None
+    # the last code that was sent still works
+    assert confirm(client, owner.email, codes[4]).status_code == 204

@@ -4,8 +4,8 @@ import os
 import secrets
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import or_, select
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.db import get_session
@@ -16,17 +16,22 @@ from app.schemas import (
     PasswordResetRequested,
 )
 from app.security import hash_password
+from app.services.reset_email import email_configured, send_reset_code
 
 router = APIRouter(prefix="/auth/password-reset", tags=["password reset"])
 
 CODE_MINUTES = 15
 MAX_ATTEMPTS = 5
+MAX_CODES_PER_HOUR = 5  # per account; also limits guessing by asking for new codes
 GENERIC_MESSAGE = "If this account exists, a reset code has been sent."
 
 
 def dev_codes_enabled() -> bool:
-    """DEV_RESET_CODES=true returns the code in the response (development and demo only)."""
-    return os.environ.get("DEV_RESET_CODES", "").strip().lower() == "true"
+    """DEV_RESET_CODES=true returns the code in the response (development and demo only).
+
+    Ignored once email is set up, so a hosted server cannot leak codes by mistake.
+    """
+    return not email_configured() and os.environ.get("DEV_RESET_CODES", "").strip().lower() == "true"
 
 
 def hash_code(user_id, code: str) -> str:
@@ -44,15 +49,28 @@ def _find_user(session: Session, identity: str) -> User | None:
     )
 
 
+def _too_many_codes(session: Session, user: User, now: datetime) -> bool:
+    recent = session.scalar(
+        select(func.count())
+        .select_from(PasswordReset)
+        .where(
+            PasswordReset.user_id == user.id,
+            PasswordReset.created_at > now - timedelta(hours=1),
+        )
+    )
+    return recent >= MAX_CODES_PER_HOUR
+
+
 @router.post("/request", response_model=PasswordResetRequested)
 def request_reset(
     body: PasswordResetRequest,
+    background: BackgroundTasks,
     session: Session = Depends(get_session),
 ) -> PasswordResetRequested:
     user = _find_user(session, body.identity)
     dev_code = None
-    if user is not None:
-        now = datetime.now(timezone.utc)
+    now = datetime.now(timezone.utc)
+    if user is not None and not _too_many_codes(session, user, now):
         # Only the newest code works: close older unused ones
         older = session.scalars(
             select(PasswordReset).where(
@@ -71,7 +89,9 @@ def request_reset(
                 expires_at=now + timedelta(minutes=CODE_MINUTES),
             )
         )
-        # TODO: send the code by SMS or email once a delivery service exists
+        # Accounts with only a phone number need an SMS service, which we do not have yet
+        if user.email and email_configured():
+            background.add_task(send_reset_code, user.email, code, CODE_MINUTES)
         if dev_codes_enabled():
             dev_code = code
 
