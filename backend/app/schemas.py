@@ -272,7 +272,7 @@ class StockItemOut(BaseModel):
 class StockMovementIn(BaseModel):
     item_id: uuid.UUID
     movement_type: Literal["receive", "issue", "waste", "adjustment"]
-    quantity: Decimal = Field(gt=0, le=100000000, decimal_places=3)
+    quantity: Decimal = Field(ge=0, le=100000000, decimal_places=3)  # 0 only for an adjustment
     reference_type: str | None = Field(default=None, max_length=30)
     reference_id: uuid.UUID | None = None
     reason: str | None = Field(default=None, max_length=500)
