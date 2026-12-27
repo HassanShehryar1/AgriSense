@@ -16,6 +16,7 @@ import FarmProfileScreen from './src/screens/FarmProfileScreen';
 import FieldFormScreen from './src/screens/FieldFormScreen';
 import FieldSeasonScreen from './src/screens/FieldSeasonScreen';
 import FieldsScreen from './src/screens/FieldsScreen';
+import ForgotPasswordScreen from './src/screens/ForgotPasswordScreen';
 import HarvestScreen from './src/screens/HarvestScreen';
 import RecordFormScreen from './src/screens/RecordFormScreen';
 import SeasonFormScreen from './src/screens/SeasonFormScreen';
@@ -173,6 +174,7 @@ function RootNavigator() {
               component={LoginScreen}
               options={{ headerShown: false }}
             />
+            <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} options={plainHeader} />
           </>
         )}
       </Stack.Navigator>

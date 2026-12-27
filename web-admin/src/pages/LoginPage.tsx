@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Navigate, useLocation } from "react-router-dom";
+import { Link, Navigate, useLocation } from "react-router-dom";
 import { ApiError } from "../api";
 import { useAuth } from "../auth/AuthContext";
 import { NotAllowedOnWeb } from "../auth/errors";
@@ -19,7 +19,7 @@ const TEXT = {
     password: "Password",
     passwordPlaceholder: "Enter password",
     forgot: "Forgot password?",
-    forgotNote: "Password reset is not available yet. Please ask your administrator.",
+    passwordChanged: "Password changed. Log in with your new password.",
     login: "Log in",
     loggingIn: "Logging in…",
     wrong: "Wrong email or password.",
@@ -35,7 +35,7 @@ const TEXT = {
     password: "پاس ورڈ",
     passwordPlaceholder: "پاس ورڈ درج کریں",
     forgot: "پاس ورڈ بھول گئے؟",
-    forgotNote: "پاس ورڈ ری سیٹ ابھی دستیاب نہیں۔ براہ کرم اپنے ایڈمن سے رابطہ کریں۔",
+    passwordChanged: "پاس ورڈ تبدیل ہو گیا۔ نئے پاس ورڈ سے لاگ ان کریں۔",
     login: "لاگ ان",
     loggingIn: "لاگ ان ہو رہا ہے…",
     wrong: "ای میل یا پاس ورڈ غلط ہے۔",
@@ -45,26 +45,26 @@ const TEXT = {
   },
 };
 
+// What the forgot-password page (AG-37) and RequireAuth pass along
+type LoginState = { from?: string; lang?: Lang; email?: string; passwordChanged?: boolean } | null;
+
 export default function LoginPage() {
   const { user, login, sessionExpired } = useAuth();
-  const location = useLocation();
-  const [lang, setLang] = useState<Lang>("en");
-  const [email, setEmail] = useState("");
+  const state = useLocation().state as LoginState;
+  const [lang, setLang] = useState<Lang>(state?.lang ?? "en");
+  const [email, setEmail] = useState(state?.email ?? "");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<ErrorKey | null>(null);
-  const [showForgot, setShowForgot] = useState(false);
   const [saving, setSaving] = useState(false);
   const t = TEXT[lang];
 
   if (user) {
-    const from = (location.state as { from?: string } | null)?.from ?? "/users";
-    return <Navigate to={from} replace />;
+    return <Navigate to={state?.from ?? "/users"} replace />;
   }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    setShowForgot(false);
     setSaving(true);
     try {
       await login(email.trim(), password);
@@ -126,17 +126,17 @@ export default function LoginPage() {
             />
           </label>
 
-          <button type="button" className="login-forgot" onClick={() => setShowForgot(true)}>
+          <Link className="login-forgot" to="/forgot-password" state={{ lang, email }}>
             {t.forgot}
-          </button>
+          </Link>
 
           {error ? (
             <p className="alert" role="alert">
               {t[error]}
             </p>
-          ) : showForgot ? (
+          ) : state?.passwordChanged ? (
             <p className="login-note" role="status">
-              {t.forgotNote}
+              {t.passwordChanged}
             </p>
           ) : sessionExpired ? (
             <p className="login-note" role="status">
