@@ -1,10 +1,12 @@
 import { useRef } from 'react';
+import type { ComponentRef } from 'react';
 import { Animated, StyleSheet, TextInput, View } from 'react-native';
 import type { KeyboardTypeOptions } from 'react-native';
 import { useLanguage } from '../i18n/LanguageContext';
 import { colors } from '../theme/colors';
 import { radius, spacing } from '../theme/spacing';
 import AppText from './AppText';
+import { useFormScroll } from './FormScroll';
 
 type Props = {
   label: string;
@@ -30,6 +32,8 @@ export default function AppInput({
   error,
 }: Props) {
   const { isRTL } = useLanguage();
+  const form = useFormScroll();
+  const wrapper = useRef<ComponentRef<typeof View>>(null);
   const focus = useRef(new Animated.Value(0)).current;
 
   const animateTo = (toValue: number) =>
@@ -51,7 +55,7 @@ export default function AppInput({
   const align = (rtl ?? isRTL) ? ({ textAlign: 'right' } as const) : undefined;
 
   return (
-    <View style={styles.wrapper}>
+    <View ref={wrapper} style={styles.wrapper} collapsable={false}>
       <AppText style={styles.label}>{label}</AppText>
       <Animated.View
         style={[
@@ -69,8 +73,14 @@ export default function AppInput({
           autoCapitalize={capitalize}
           autoCorrect={false}
           keyboardType={keyboardType}
-          onFocus={() => animateTo(1)}
-          onBlur={() => animateTo(0)}
+          onFocus={() => {
+            animateTo(1);
+            form?.onInputFocus(wrapper);
+          }}
+          onBlur={() => {
+            animateTo(0);
+            form?.onInputBlur(wrapper);
+          }}
         />
       </Animated.View>
       {error ? <AppText style={styles.error}>{error}</AppText> : null}

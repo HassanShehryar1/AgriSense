@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import AppButton from '../components/AppButton';
 import AppInput from '../components/AppInput';
 import AppText from '../components/AppText';
 import DateField from '../components/DateField';
+import FormScroll from '../components/FormScroll';
 import OptionPicker from '../components/OptionPicker';
 import ScreenTitle from '../components/ScreenTitle';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -105,9 +106,9 @@ export default function HarvestScreen({ navigation, route }: Props) {
   };
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <View style={styles.flex}>
       <ScreenTitle titleKey="harvestEntry" />
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+      <FormScroll contentContainerStyle={styles.container}>
         <AppText style={styles.context}>{context}</AppText>
 
         <DateField label={t('harvestDate')} value={date} onChange={setDate} />
@@ -173,8 +174,8 @@ export default function HarvestScreen({ navigation, route }: Props) {
         <View style={styles.spacer} />
         {saveError !== '' && <AppText style={styles.saveError}>⚠ {saveError}</AppText>}
         <AppButton title={saving ? t('saving') : t('saveHarvest')} onPress={handleSave} disabled={saving} />
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </FormScroll>
+    </View>
   );
 }
 

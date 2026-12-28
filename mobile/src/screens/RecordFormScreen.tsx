@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import AppButton from '../components/AppButton';
 import AppInput from '../components/AppInput';
 import AppText from '../components/AppText';
 import ConfirmSheet from '../components/ConfirmSheet';
 import DateField from '../components/DateField';
+import FormScroll from '../components/FormScroll';
 import OptionPicker from '../components/OptionPicker';
 import ScreenTitle from '../components/ScreenTitle';
 import SelectField from '../components/SelectField';
@@ -93,9 +94,9 @@ function FormPage(props: {
   };
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <View style={styles.flex}>
       <ScreenTitle titleKey={props.titleKey} title={props.title} />
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+      <FormScroll contentContainerStyle={styles.container}>
         {archive?.archived ? (
           // Archived records cannot be changed, only restored
           <>
@@ -116,7 +117,7 @@ function FormPage(props: {
             )}
           </>
         )}
-      </ScrollView>
+      </FormScroll>
       {archive && (
         <ConfirmSheet
           visible={confirming}
@@ -132,7 +133,7 @@ function FormPage(props: {
           }}
         />
       )}
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import AppButton from '../components/AppButton';
 import AppInput from '../components/AppInput';
 import AppText from '../components/AppText';
+import FormScroll from '../components/FormScroll';
 import ScreenTitle from '../components/ScreenTitle';
 import { useLanguage } from '../i18n/LanguageContext';
 import type { StringKey } from '../i18n/strings';
@@ -88,9 +89,9 @@ export default function ForgotPasswordScreen({ navigation, route }: Props) {
   };
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <View style={styles.flex}>
       <ScreenTitle titleKey={step === 'request' ? 'resetTitle' : 'newPasswordTitle'} />
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+      <FormScroll contentContainerStyle={styles.container}>
         {step === 'request' ? (
           <>
             <AppText style={styles.hint}>{t('resetHint')}</AppText>
@@ -149,8 +150,8 @@ export default function ForgotPasswordScreen({ navigation, route }: Props) {
             </View>
           </>
         )}
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </FormScroll>
+    </View>
   );
 }
 

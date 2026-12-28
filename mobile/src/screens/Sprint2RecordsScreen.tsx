@@ -1,11 +1,12 @@
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import AppButton from '../components/AppButton';
 import AppInput from '../components/AppInput';
 import AppText from '../components/AppText';
 import ChipRow from '../components/ChipRow';
+import FormScroll from '../components/FormScroll';
 import RecordCard from '../components/RecordCard';
 import ScreenTitle from '../components/ScreenTitle';
 import SelectField from '../components/SelectField';
@@ -118,9 +119,9 @@ export default function Sprint2RecordsScreen({ navigation, route }: Props) {
   }
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <View style={styles.flex}>
       <ScreenTitle titleKey={TITLES[tab]} />
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+      <FormScroll contentContainerStyle={styles.container}>
         {!inventory && (
           <ChipRow
             options={(['animals', 'setup', ...(canEdit ? ['feeding'] : []), 'health'] as Tab[]).map((value) => ({
@@ -258,7 +259,7 @@ export default function Sprint2RecordsScreen({ navigation, route }: Props) {
             )}
           </>
         )}
-      </ScrollView>
+      </FormScroll>
 
       {canEdit && error === '' && tab === 'animals' && (
         <AddButton title={t('addAnimal')} onPress={() => navigation.navigate('RecordForm', { kind: 'animal' })} />
@@ -269,7 +270,7 @@ export default function Sprint2RecordsScreen({ navigation, route }: Props) {
       {canEdit && error === '' && tab === 'health' && healthAnimal && (
         <AddButton title={t('addHealthEvent')} onPress={() => navigation.navigate('RecordForm', { kind: 'health', record: healthAnimal })} />
       )}
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
