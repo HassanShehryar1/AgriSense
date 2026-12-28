@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentRef, ReactNode, RefObject } from 'react';
 import { Keyboard, Platform, ScrollView, StyleSheet, View } from 'react-native';
-import type { KeyboardMetrics, StyleProp, ViewStyle } from 'react-native';
+import type { StyleProp, ViewStyle } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { spacing } from '../theme/spacing';
 import { keyboardOverlap, offsetToReveal } from '../utils/keyboard';
 
@@ -19,6 +20,9 @@ export const useFormScroll = () => useContext(FormScrollContext);
  *
  * KeyboardAvoidingView is not used: new Android versions do not shrink the app for the keyboard,
  * and it does not count the height of the bar and title above the form.
+ *
+ * The keyboard's height is used, never its screenY: on some Android phones inputs are measured
+ * from below the status bar but screenY from the top of the screen, so the two do not match.
  */
 export default function FormScroll(props: {
   children: ReactNode;
@@ -30,10 +34,15 @@ export default function FormScroll(props: {
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const offset = useRef(0);
   const focused = useRef<InputRef | null>(null);
-  const keyboard = useRef<KeyboardMetrics | null>(null);
+  const keyboardHeight = useRef(0); // from the bottom of the screen, 0 when closed
+  const lowestBottom = useRef(0); // bottom edge of the form when the app is not shrunk
+  const insetBottom = useSafeAreaInsets().bottom;
+  // Android does not count its navigation bar in the keyboard height, iOS does
+  const extra = useRef(0);
+  extra.current = Platform.OS === 'android' ? insetBottom : 0;
 
   const reveal = useCallback(() => {
-    if (!keyboard.current) return;
+    if (!keyboardHeight.current) return;
     frame.current?.measureInWindow((_x, top, _w, height) => {
       focused.current?.current?.measureInWindow((_ix, inputTop, _iw, inputHeight) => {
         const y = offsetToReveal({
@@ -42,7 +51,7 @@ export default function FormScroll(props: {
           visibleTop: top,
           visibleBottom: top + height - overlapNow.current,
           offset: offset.current,
-          gap: spacing.sm,
+          gap: spacing.md,
         });
         if (y !== null) scroll.current?.scrollTo({ y, animated: true });
       });
@@ -51,7 +60,9 @@ export default function FormScroll(props: {
 
   const updateOverlap = useCallback(() => {
     frame.current?.measureInWindow((_x, top, _w, height) => {
-      const next = keyboard.current ? keyboardOverlap(top + height, keyboard.current.screenY) : 0;
+      const bottom = top + height;
+      lowestBottom.current = Math.max(lowestBottom.current, bottom);
+      const next = keyboardOverlap(keyboardHeight.current, lowestBottom.current - bottom);
       if (next === overlapNow.current) {
         reveal();
         return;
@@ -62,15 +73,18 @@ export default function FormScroll(props: {
   }, [reveal]);
 
   useEffect(() => {
-    keyboard.current = Keyboard.isVisible() ? Keyboard.metrics() ?? null : null;
+    const open = (height: number) => {
+      keyboardHeight.current = height > 0 ? height + extra.current : 0;
+    };
+    open(Keyboard.isVisible() ? Keyboard.metrics()?.height ?? 0 : 0);
     const ios = Platform.OS === 'ios';
     const shown = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', (e) => {
-      keyboard.current = e.endCoordinates;
+      open(e.endCoordinates.height);
       if (ios) Keyboard.scheduleLayoutAnimation(e);
       updateOverlap();
     });
     const hidden = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', (e) => {
-      keyboard.current = null;
+      open(0);
       if (ios) Keyboard.scheduleLayoutAnimation(e);
       updateOverlap();
     });

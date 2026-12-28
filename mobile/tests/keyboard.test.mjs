@@ -7,12 +7,12 @@ const at = (inputTop, offset = 0) =>
   offsetToReveal({ inputTop, inputBottom: inputTop + 80, visibleTop: 100, visibleBottom: 500, offset, gap: 8 });
 
 test('the form is cut by the part the keyboard covers', () => {
-  assert.equal(keyboardOverlap(800, 500), 300);
+  assert.equal(keyboardOverlap(300, 0), 300);
 });
 
 test('nothing is cut when the phone already shrank the app', () => {
-  assert.equal(keyboardOverlap(500, 500), 0);
-  assert.equal(keyboardOverlap(480, 500), 0);
+  assert.equal(keyboardOverlap(300, 300), 0);
+  assert.equal(keyboardOverlap(0, 0), 0);
 });
 
 test('an input under the keyboard scrolls up until it is just above it', () => {

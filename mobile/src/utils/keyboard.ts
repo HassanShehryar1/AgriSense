@@ -1,9 +1,12 @@
 // Sums used by FormScroll to keep the input being typed in above the keyboard.
 // All numbers are screen positions in dp, measured from the top.
 
-/** How much of the form the keyboard covers. 0 if the keyboard is below it. */
-export function keyboardOverlap(formBottom: number, keyboardTop: number): number {
-  return Math.max(0, formBottom - keyboardTop);
+/**
+ * How much of the form the keyboard covers. The form reaches the bottom of the screen, so this is
+ * the keyboard height, less what the phone already shrank the app by (older Android versions).
+ */
+export function keyboardOverlap(keyboardHeight: number, shrunkBy: number): number {
+  return Math.max(0, keyboardHeight - shrunkBy);
 }
 
 type Reveal = {
