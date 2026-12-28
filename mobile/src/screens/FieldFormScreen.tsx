@@ -1,9 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
   StyleSheet,
   View,
 } from 'react-native';
@@ -12,6 +9,7 @@ import AppButton from '../components/AppButton';
 import AppInput from '../components/AppInput';
 import AppText from '../components/AppText';
 import ConfirmSheet from '../components/ConfirmSheet';
+import FormScroll from '../components/FormScroll';
 import ScreenTitle from '../components/ScreenTitle';
 import { useLanguage } from '../i18n/LanguageContext';
 import type { StringKey } from '../i18n/strings';
@@ -180,13 +178,10 @@ export default function FieldFormScreen({ navigation, route }: Props) {
   }
 
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <View style={styles.flex}>
       <ScreenTitle titleKey={isEdit ? 'editField' : 'addField'} />
 
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+      <FormScroll contentContainerStyle={styles.container}>
         <AppInput
           label={t('fieldName')}
           value={name}
@@ -239,7 +234,7 @@ export default function FieldFormScreen({ navigation, route }: Props) {
           onPress={handleSave}
           disabled={saving}
         />
-      </ScrollView>
+      </FormScroll>
 
       <ConfirmSheet
         visible={confirmOpen}
@@ -251,7 +246,7 @@ export default function FieldFormScreen({ navigation, route }: Props) {
         onConfirm={handleArchive}
         onClose={() => setConfirmOpen(false)}
       />
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

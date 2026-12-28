@@ -2,9 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
   StyleSheet,
   View,
 } from 'react-native';
@@ -12,6 +9,7 @@ import AppButton from '../components/AppButton';
 import AppInput from '../components/AppInput';
 import AppText from '../components/AppText';
 import FadeIn from '../components/FadeIn';
+import FormScroll from '../components/FormScroll';
 import OfflineNotice from '../components/OfflineNotice';
 import OptionPicker from '../components/OptionPicker';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -185,14 +183,8 @@ export default function FarmProfileScreen() {
   }));
 
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <ScrollView
-        contentContainerStyle={styles.container}
-        keyboardShouldPersistTaps="handled"
-      >
+    <View style={styles.flex}>
+      <FormScroll contentContainerStyle={styles.container}>
         <Animated.View
           style={[styles.card, { opacity, transform: [{ translateY: slide }] }]}
         >
@@ -280,8 +272,8 @@ export default function FarmProfileScreen() {
             <AppText style={styles.bannerText}>✓ {t('profileSaved')}</AppText>
           </Animated.View>
         </Animated.View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </FormScroll>
+    </View>
   );
 }
 

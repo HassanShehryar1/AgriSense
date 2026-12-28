@@ -1,10 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Animated,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   View,
 } from 'react-native';
@@ -15,6 +12,7 @@ import AppInput from '../components/AppInput';
 import AppText from '../components/AppText';
 import FadeIn from '../components/FadeIn';
 import FarmScene from '../components/FarmScene';
+import FormScroll from '../components/FormScroll';
 import LanguageToggle from '../components/LanguageToggle';
 import { useLanguage } from '../i18n/LanguageContext';
 import type { RootStackParamList } from '../navigation/types';
@@ -81,14 +79,8 @@ export default function LoginScreen({ navigation, route }: Props) {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        keyboardShouldPersistTaps="handled"
-      >
+    <View style={styles.flex}>
+      <FormScroll contentContainerStyle={styles.scroll}>
         <View style={[styles.header, { paddingTop: insets.top + spacing.md }]}>
           <View style={styles.toggle}>
             <LanguageToggle />
@@ -174,8 +166,8 @@ export default function LoginScreen({ navigation, route }: Props) {
             <FarmScene height={150} rounded />
           </FadeIn>
         </Animated.View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </FormScroll>
+    </View>
   );
 }
 
