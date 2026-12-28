@@ -1,0 +1,12 @@
+{$SITE_ADDRESS} {
+	# /api/... goes to FastAPI with the /api prefix removed
+	handle_path /api/* {
+		reverse_proxy api:8000
+	}
+	# everything else is the React web admin
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}
