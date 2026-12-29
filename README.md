@@ -1,38 +1,51 @@
 # AgriSense
 
-Offline-first, bilingual farm management system for crop and dairy operations in Pakistan.
+Offline-first, bilingual (English and Urdu) farm management system for crop and dairy operations in Pakistan.
 
-## Current repository structure
+**Status:** Sprint 1 and Sprint 2 complete. Sprint 3 is next.
 
-- `backend/`: FastAPI, SQLAlchemy, Alembic, PostgreSQL schema, authentication, RBAC, and tenant foundation.
-- `web-admin/`: React/Vite administration dashboard skeleton for Hassan's work.
-- `docs/`: architecture, setup, and Sprint 1 implementation evidence.
-- `docker-compose.yml`: local PostgreSQL and API development environment.
+**Live deployment (Microsoft Azure):**
+- Web admin: https://agrisense-umt.indiasouthcentral.cloudapp.azure.com
+- API docs: https://agrisense-umt.indiasouthcentral.cloudapp.azure.com/api/docs
 
-## Sprint 1
+## Features up to Sprint 2
 
-Sameer's assigned Sprint 1 implementation is documented in [`docs/SPRINT1_IMPLEMENTATION.md`](docs/SPRINT1_IMPLEMENTATION.md). It includes secure password hashing, bearer token sessions, login, logout, current-user context, server-side permissions, farm-scoped user creation, Docker setup, CI, and automated tests.
+- **Accounts and access:** login, logout, password reset, role-based permissions (admin, owner, supervisor, worker), user management and farm-level data separation.
+- **Farm and crops:** farm profile, fields, crop seasons, field activities and season yield.
+- **Dairy:** sheds, animal groups, animal profiles, feeding records and health events.
+- **Inventory:** stock items and stock movements (receive, issue, waste, adjust).
+- **Archive and restore** for fields, seasons, sheds, groups, animals and stock items.
+- **Offline support:** the mobile app stores records on the device and syncs them with the server.
 
-## Start the backend
+## Repository structure
+
+- `backend/`: FastAPI, SQLAlchemy, Alembic and PostgreSQL.
+- `web-admin/`: React and Vite dashboard for admins and owners (login, password reset, users).
+- `mobile/`: React Native (Expo) app for farm operations.
+- `agrisense-deploy/deploy/`: production Docker Compose, Caddy (HTTPS) and setup script.
+- `docs/`: [Sprint 1](docs/SPRINT1_IMPLEMENTATION.md), [Sprint 2](docs/SPRINT2_IMPLEMENTATION.md) and [Sprint 2 sign-off evidence](docs/SPRINT2_SIGNOFF_EVIDENCE.md).
+- `docker-compose.yml`: local PostgreSQL and API.
+
+## Run locally
+
+### Backend
 
 ```bash
 cp backend/.env.example backend/.env
 docker compose up --build
 ```
 
-Then open `http://localhost:8000/docs` or check `http://localhost:8000/health`.
+Open `http://localhost:8000/docs`, or check `http://localhost:8000/api/health`.
 
-## Demo data (development only)
+### Demo data (development and demonstration only)
 
 ```bash
 docker compose exec api python -m scripts.seed_dev
 ```
 
-This creates two farms (Green Valley Farm and Sunrise Dairy Farm) and an admin, owner, supervisor and worker. Every demo password is `demo1234`. The script prints all logins. Never run it on a real database; it refuses to run when `APP_ENV=production`.
+This creates two farms (Green Valley Farm and Sunrise Dairy Farm) with demo users. The script prints all logins. The local demo password is `demo1234`; the cloud deployment uses a different one. Never run it on a real database. It refuses to run when `APP_ENV=production`.
 
-To show session expiry in a demo, set `SESSION_MINUTES=1` in `backend/.env` and restart the API. Use `60` for normal use.
-
-## Start the web admin
+### Web admin
 
 ```bash
 cd web-admin
@@ -40,8 +53,37 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173` and log in with an admin or owner email (for example `admin@agrisense.pk` / `demo1234`). Supervisors and workers use the mobile app.
+Open `http://localhost:5173` and log in as an admin or owner (for example `admin@agrisense.pk`). Supervisors and workers use the mobile app.
 
-## Start the mobile app
+### Mobile app
 
-See [`mobile/README.md`](mobile/README.md).
+See [`mobile/README.md`](mobile/README.md). The app uses fake data by default. To use the cloud backend, create `mobile/.env.local`:
+
+```
+EXPO_PUBLIC_USE_FAKE_API=false
+EXPO_PUBLIC_API_URL=https://agrisense-umt.indiasouthcentral.cloudapp.azure.com/api
+```
+
+Then run `npm install` and `npx expo start -c` inside `mobile/`.
+
+## Cloud deployment
+
+The web admin, API and PostgreSQL database run in Docker containers on one Azure virtual machine (Ubuntu 24.04). Caddy serves the web admin, forwards `/api` to FastAPI and manages HTTPS.
+
+First deployment, on the server (ports 80 and 443 open, DNS name set):
+
+```bash
+git clone https://github.com/HassanShehryar1/AgriSense
+cd AgriSense
+cp -r agrisense-deploy/deploy .
+bash deploy/setup.sh <server-dns-name>
+```
+
+Update after new code is merged:
+
+```bash
+cd AgriSense
+git pull
+cp -r agrisense-deploy/deploy/. deploy/
+sudo docker compose -f deploy/docker-compose.prod.yml up -d --build
+```
